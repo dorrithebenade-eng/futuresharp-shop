@@ -24,15 +24,10 @@ let AFLEWERING_SENT = 0;
 let KOERIER_SENT = 0;
 let KOERIER_VAN_BEDIENER = NaN;
 
-// Dieselfde trappe as _aflewering.js: R90 vir 1 tot 10 boeke, R160 vir 11 tot 30.
+// Dieselfde trappe as _aflewering.js: 1-2 R90, 3-4 R100, 5-7 R120, 8-10 R150, 11+ R170.
 function koerier_sent_vir(getal) {
-  let oor = getal, som = 0;
-  while (oor > 0) {
-    const n = Math.min(oor, 30);
-    som += n <= 10 ? 9000 : 16000;
-    oor -= n;
-  }
-  return som;
+  if (!getal) return 0;
+  return getal <= 2 ? 9000 : getal <= 4 ? 10000 : getal <= 7 ? 12000 : getal <= 10 ? 15000 : 17000;
 }
 
 // Geen verstekkeuse nie (November 2026): die koper kies self koerier of
