@@ -19,7 +19,59 @@
 
 const TAAL_SLEUTEL = "future_shop_taal";
 
+// ?taal=en of ?taal=af in die adres stel die taal vooraf, sodat 'n boek se
+// eie webblad (bv. die Engelse uitgawe) die koper in die regte taal na die
+// winkel stuur.
+(function () {
+  try {
+    const q = new URLSearchParams(window.location.search).get("taal");
+    if (q === "af" || q === "en") localStorage.setItem(TAAL_SLEUTEL, q);
+  } catch (e) {}
+})();
+
 const WOORDEBOEK = {
+  // Paneelbord: bestellings afhandel (November 2026, paneel-bestellings-afhandel.js)
+  bh_oortjie_oop: { af: "Om af te handel", en: "To handle" },
+  bh_oortjie_laat: { af: "Laat", en: "Overdue" },
+  bh_oortjie_klaar: { af: "Afgehandel", en: "Handled" },
+  bh_oortjie_alles: { af: "Alles", en: "All" },
+  bh_waarsku_een: { af: "1 bestelling is langer as {d} dae nie afgehandel nie.", en: "1 order has not been handled for more than {d} days." },
+  bh_waarsku_meer: { af: "{n} bestellings is langer as {d} dae nie afgehandel nie.", en: "{n} orders have not been handled for more than {d} days." },
+  bh_wys_hulle: { af: "Wys hulle", en: "Show them" },
+  bh_merkie_klaar: { af: "Afgehandel", en: "Handled" },
+  bh_merkie_oop: { af: "Oop", en: "Open" },
+  bh_merkie_laat: { af: "Laat", en: "Overdue" },
+  bh_een_dag: { af: "1 dag", en: "1 day" },
+  bh_dae: { af: "dae", en: "days" },
+  bh_outo_titel: { af: "Sonder harde kopie: afgehandel by betaling", en: "No hard copy: handled on payment" },
+  bh_gestuur_op: { af: "Gestuur op", en: "Sent on" },
+  bh_self_gepos: { af: "self gepos", en: "posted by the author" },
+  bh_deur_verskaffer: { af: "deur", en: "by" },
+  bh_verskaffer: { af: "'n drukker of verspreider", en: "a printer or distributor" },
+  bh_spoornommer: { af: "Spoornommer", en: "Tracking number" },
+  bh_gemerk_deur: { af: "Gemerk deur", en: "Marked by" },
+  bh_die_outeur: { af: "die outeur", en: "the author" },
+  bh_op: { af: "op", en: "on" },
+  bh_leeg_oop: { af: "Niks om af te handel nie.", en: "Nothing to handle." },
+  bh_leeg_laat: { af: "Niks is laat nie.", en: "Nothing is overdue." },
+  bh_afgehaal_op: { af: "Afgehaal op", en: "Collected on" },
+  bh_maak_oop: { af: "Maak weer oop", en: "Reopen" },
+  bh_heropen_vraag: { af: "Maak hierdie bestelling weer oop? Dit gaan terug na Om af te handel.", en: "Reopen this order? It goes back to To handle." },
+  bh_opgevolg: { af: "Opgevolg met outeur:", en: "Followed up with author:" },
+  bh_merk_afgehandel: { af: "Merk as afgehandel", en: "Mark as handled" },
+  bh_volg_op: { af: "Volg op met outeur", en: "Follow up with author" },
+  bh_hulp_afhaal: { af: "Afhaal: die koper kry geen e-pos nie.", en: "Collection: the buyer gets no email." },
+  bh_hulp_koerier: { af: "Die koper kry 'n e-pos dat die bestelling op pad is, met die spoornommer as daar een is.", en: "The buyer gets an email that the order is on its way, with the tracking number if there is one." },
+  bh_datum_afgehaal: { af: "Datum afgehaal", en: "Date collected" },
+  bh_datum_gestuur: { af: "Datum gestuur", en: "Date sent" },
+  bh_spoornommer_opsioneel: { af: "Spoornommer (opsioneel)", en: "Tracking number (optional)" },
+  bh_nota_opsioneel: { af: "Nota (opsioneel)", en: "Note (optional)" },
+  bh_bevestig: { af: "Bevestig afgehandel", en: "Confirm handled" },
+  bh_kanselleer: { af: "Kanselleer", en: "Cancel" },
+  bh_besig: { af: "Besig …", en: "Working …" },
+  bh_outeur: { af: "Outeur:", en: "Author:" },
+  bh_opvolg_gestuur: { af: "E-pos gestuur aan", en: "Email sent to" },
+  bh_geen_epos: { af: "Geen e-posadres vir:", en: "No email address for:" },
   // Nav
   nav_mandjie: { af: "Mandjie", en: "Cart" },
   nav_kursusse: { af: "Kursusse", en: "Courses" },
