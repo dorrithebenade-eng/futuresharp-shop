@@ -24,10 +24,12 @@ let AFLEWERING_SENT = 0;
 let KOERIER_SENT = 0;
 let KOERIER_VAN_BEDIENER = NaN;
 
-// Dieselfde trappe as _aflewering.js: 1-2 R90, 3-4 R100, 5-7 R120, 8-10 R150, 11+ R170.
+// Dieselfde trappe as _aflewering.js: 1-2 R90, 3-4 R100, 5-7 R120, 8-10 R150,
+// 11-20 R170, 21-45 R200, 46-75 R250, plus R5 per boek bo 75.
 function koerier_sent_vir(getal) {
   if (!getal) return 0;
-  return getal <= 2 ? 9000 : getal <= 4 ? 10000 : getal <= 7 ? 12000 : getal <= 10 ? 15000 : 17000;
+  const basis = getal <= 2 ? 9000 : getal <= 4 ? 10000 : getal <= 7 ? 12000 : getal <= 10 ? 15000 : getal <= 20 ? 17000 : getal <= 45 ? 20000 : 25000;
+  return basis + Math.max(0, getal - 75) * 500;
 }
 
 // Geen verstekkeuse nie (November 2026): die koper kies self koerier of
@@ -101,8 +103,8 @@ function bou_opsomming(items, totaal, pakkette) {
           .map(
             (i) => `
           <div class="vb-opsomming-ry">
-            <span>${i.titel} <span class="vb-opsomming-formaat">(${i.opsie_naam || etiket_vir_formaat(i.formaat)}${i.geskenk ? `, 🎁 ${t("geskenk_merk")}` : ""})</span></span>
-            <span>${formateer_prys_sent(i.prys_sent)}</span>
+            <span>${i.titel} <span class="vb-opsomming-formaat">(${i.opsie_naam || etiket_vir_formaat(i.formaat)}${i.geskenk ? `, 🎁 ${t("geskenk_merk")}` : ""})</span>${item_aantal(i) > 1 ? ` × ${item_aantal(i)}` : ""}</span>
+            <span>${formateer_prys_sent(i.prys_sent * item_aantal(i))}</span>
           </div>`
           )
           .join("")}
@@ -385,7 +387,7 @@ async function verifieer_kodes(kodes, items, toegangs_token) {
     },
     body: JSON.stringify({
       koepon_kodes: kodes,
-      items: items.map((i) => ({ produk_slug: i.produk_slug, formaat: i.formaat, ...(i.opsie ? { opsie: i.opsie } : {}), ...(i.geskenk && i.formaat !== "harde_kopie" ? { geskenk: true } : {}) })),
+      items: items.map((i) => ({ produk_slug: i.produk_slug, formaat: i.formaat, ...(i.opsie ? { opsie: i.opsie } : {}), ...(i.geskenk && i.formaat !== "harde_kopie" ? { geskenk: true } : {}), ...(item_aantal(i) > 1 ? { aantal: item_aantal(i) } : {}) })),
     }),
   });
 
@@ -502,8 +504,8 @@ function wys_meld_aan_boodskap() {
           .map(
             (i) => `
           <div class="vb-opsomming-ry">
-            <span>${i.titel} <span class="vb-opsomming-formaat">(${i.opsie_naam || etiket_vir_formaat(i.formaat)}${i.geskenk ? `, 🎁 ${t("geskenk_merk")}` : ""})</span></span>
-            <span>${formateer_prys_sent(i.prys_sent)}</span>
+            <span>${i.titel} <span class="vb-opsomming-formaat">(${i.opsie_naam || etiket_vir_formaat(i.formaat)}${i.geskenk ? `, 🎁 ${t("geskenk_merk")}` : ""})</span>${item_aantal(i) > 1 ? ` × ${item_aantal(i)}` : ""}</span>
+            <span>${formateer_prys_sent(i.prys_sent * item_aantal(i))}</span>
           </div>`
           )
           .join("")}
@@ -581,7 +583,7 @@ async function laai_vb() {
     // koeriertarief; die plaaslike trappe is net 'n terugval.
     KOERIER_SENT = Number.isFinite(KOERIER_VAN_BEDIENER) && KOERIER_VAN_BEDIENER > 0
       ? KOERIER_VAN_BEDIENER
-      : koerier_sent_vir(items.filter((i) => i.formaat === "harde_kopie").length);
+      : koerier_sent_vir(kry_mandjie_getal_harde_kopieë());
     document.getElementById("vb-koerier-bedrag").textContent = `(${formateer_prys_sent(KOERIER_SENT)})`;
     document.querySelectorAll('input[name="aflewer-metode"]').forEach((r) =>
       r.addEventListener("change", () => {

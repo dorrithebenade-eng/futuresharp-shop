@@ -10,12 +10,19 @@ function etiket_vir_formaat(formaat) {
 
 function bou_mandjie_ry(item) {
   return `
-    <div class="mandjie-ry">
+    <div class="mandjie-ry" data-slug="${item.produk_slug}" data-formaat="${item.formaat}" data-geskenk="${item.geskenk ? "1" : ""}" data-opsie="${item.opsie || ""}">
       <div class="mandjie-ry-info">
         <span class="mandjie-ry-titel">${item.titel}</span>
         <span class="mandjie-ry-formaat">${item.opsie_naam || etiket_vir_formaat(item.formaat)}${item.geskenk ? ` <span class="mandjie-geskenk-merk">🎁 ${t("geskenk_merk")}</span>` : ""}</span>
       </div>
-      <span class="mandjie-ry-prys">${formateer_prys_sent(item.prys_sent)}</span>
+      ${item.formaat === "harde_kopie"
+        ? `<span class="mandjie-aantal" role="group" aria-label="${t("aantal")}">
+            <button type="button" class="mandjie-aantal-knop" data-stap="-1" ${item_aantal(item) <= 1 ? "disabled" : ""} aria-label="${t("aantal_minder")}">−</button>
+            <span class="mandjie-aantal-getal">${item_aantal(item)}</span>
+            <button type="button" class="mandjie-aantal-knop" data-stap="1" aria-label="${t("aantal_meer")}">+</button>
+          </span>`
+        : ""}
+      <span class="mandjie-ry-prys">${formateer_prys_sent(item.prys_sent * item_aantal(item))}</span>
       <button class="mandjie-verwyder" data-slug="${item.produk_slug}" data-formaat="${item.formaat}" data-geskenk="${item.geskenk ? "1" : ""}" data-opsie="${item.opsie || ""}"
         aria-label="${t("verwyder")} ${item.titel} (${etiket_vir_formaat(item.formaat)})">
         ${t("verwyder")}
@@ -64,6 +71,15 @@ function wys_mandjie() {
     });
   });
 
+  wrap.querySelectorAll(".mandjie-aantal-knop").forEach((knoppie) => {
+    knoppie.addEventListener("click", () => {
+      const ry = knoppie.closest(".mandjie-ry");
+      const huidig = Number(ry.querySelector(".mandjie-aantal-getal").textContent) || 1;
+      stel_aantal_in_mandjie(ry.dataset.slug, ry.dataset.formaat, ry.dataset.geskenk === "1", ry.dataset.opsie || "", huidig + Number(knoppie.dataset.stap));
+      wys_mandjie();
+    });
+  });
+
   document.getElementById("gaan-na-vb").addEventListener("click", () => {
     window.location.href = "voltooi-betaling.html";
   });
@@ -76,6 +92,10 @@ function wys_mandjie() {
     .mandjie-geskenk-merk{display:inline-block;background:#FDE8E1;color:#EC5832;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:4px}
     .mandjie-geskenk-kop{font-weight:700;color:#479F91;margin:18px 0 2px;letter-spacing:.03em}
     .mandjie-geskenk-nota{font-size:13px;color:#6b6b6b;margin:0 0 6px}
+    .mandjie-aantal{display:inline-flex;align-items:center;gap:6px;margin-right:12px}
+    .mandjie-aantal-knop{width:30px;height:30px;border-radius:50%;border:1.5px solid #479F91;background:#fff;color:#479F91;font-size:17px;font-weight:700;line-height:1;cursor:pointer}
+    .mandjie-aantal-knop:disabled{opacity:.35;cursor:default}
+    .mandjie-aantal-getal{min-width:22px;text-align:center;font-weight:700}
   `;
   document.head.appendChild(styl);
 })();

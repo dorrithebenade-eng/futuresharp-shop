@@ -54,6 +54,20 @@ async function verryk_wenke(wenke, katalogus) {
   return wenke;
 }
 
+
+// HOEVEELHEID (28 November 2026): 'n harde kopie met "aantal" word hier in
+// soveel losse items uitgebrei, sodat pryse, drukkoste, verdelings, koepons
+// en die koerier se boektelling presies soos by aparte boeke werk.
+function brei_aantal_uit(items) {
+  const uit = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const n = it && it.formaat === "harde_kopie" ? Math.min(100, Math.max(1, Math.round(Number(it.aantal) || 1))) : 1;
+    const { aantal, ...rus } = it || {};
+    for (let k = 0; k < n; k++) uit.push({ ...rus });
+  }
+  return uit;
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: KOP, body: "" };
   if (event.httpMethod !== "POST") return { statusCode: 405, headers: KOP, body: "Metode nie toegelaat nie" };
@@ -64,7 +78,7 @@ exports.handler = async (event) => {
   } catch {
     return { statusCode: 400, headers: KOP, body: "Ongeldige JSON" };
   }
-  const ruwe = Array.isArray(invoer.items) ? invoer.items.slice(0, 50) : [];
+  const ruwe = brei_aantal_uit(Array.isArray(invoer.items) ? invoer.items.slice(0, 50) : []).slice(0, 300);
 
   try {
     const katalogus = kry_store("katalogus");

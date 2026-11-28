@@ -64,8 +64,30 @@ function maak_mandjie_leeg() {
   wys_mandjie_teller();
 }
 
+// HOEVEELHEID (28 November 2026): 'n harde kopie kan 'n aantal hê (1 tot
+// MANDJIE_MAKS_AANTAL). E-boeke bly een per boek.
+const MANDJIE_MAKS_AANTAL = 100;
+function item_aantal(item) {
+  if (!item || item.formaat !== "harde_kopie") return 1;
+  return Math.min(MANDJIE_MAKS_AANTAL, Math.max(1, Math.round(Number(item.aantal) || 1)));
+}
+
+function stel_aantal_in_mandjie(produk_slug, formaat, geskenk, opsie, aantal) {
+  const items = kry_mandjie();
+  const item = items.find(
+    (i) => i.produk_slug === produk_slug && i.formaat === formaat && !!i.geskenk === !!geskenk && (i.opsie || "") === (opsie || "")
+  );
+  if (!item || formaat !== "harde_kopie") return;
+  item.aantal = Math.min(MANDJIE_MAKS_AANTAL, Math.max(1, Math.round(Number(aantal) || 1)));
+  stoor_mandjie(items);
+}
+
 function kry_mandjie_totaal_sent() {
-  return kry_mandjie().reduce((som, item) => som + item.prys_sent, 0);
+  return kry_mandjie().reduce((som, item) => som + item.prys_sent * item_aantal(item), 0);
+}
+
+function kry_mandjie_getal_harde_kopieë() {
+  return kry_mandjie().filter((i) => i.formaat === "harde_kopie").reduce((s, i) => s + item_aantal(i), 0);
 }
 
 function mandjie_bevat_geskenk() {

@@ -67,6 +67,20 @@ const ROL_TIPE_STORES = {
   aflewering: "aflewering",
 };
 
+
+// HOEVEELHEID (28 November 2026): 'n harde kopie met "aantal" word hier in
+// soveel losse items uitgebrei, sodat pryse, drukkoste, verdelings, koepons
+// en die koerier se boektelling presies soos by aparte boeke werk.
+function brei_aantal_uit(items) {
+  const uit = [];
+  for (const it of Array.isArray(items) ? items : []) {
+    const n = it && it.formaat === "harde_kopie" ? Math.min(100, Math.max(1, Math.round(Number(it.aantal) || 1))) : 1;
+    const { aantal, ...rus } = it || {};
+    for (let k = 0; k < n; k++) uit.push({ ...rus });
+  }
+  return uit;
+}
+
 exports.handler = async (event, context) => {
   if (event.httpMethod !== "POST") {
     return { statusCode: 405, body: "Metode nie toegelaat nie" };
@@ -105,7 +119,8 @@ exports.handler = async (event, context) => {
     return { statusCode: 400, body: "Ongeldige JSON" };
   }
 
-  const { bestelnommer, items, koper } = invoer;
+  const { bestelnommer, koper } = invoer;
+  const items = brei_aantal_uit(invoer.items).slice(0, 300);
   let aflewering = invoer.aflewering && typeof invoer.aflewering === "object" ? invoer.aflewering : null;
   // Kaartjieboodskap (November 2026): vrye teks van die koper, beperk tot
   // 300 karakters. Word by elke vertoning ontsnap.
@@ -272,8 +287,11 @@ exports.handler = async (event, context) => {
   // verdeelbare deel, sodat Paystack se fooi (ook op hierdie bedrae) uit die
   // outeurs se deel kom en nie uit die drukker of koerier se geld nie.
   let fs_druk_aflewering_sent = 0;
-  async function kry_druk_ontvanger(produk) {
-    const d = produk && produk.druk_en_aflewering_aan;
+  // AFLEWERING NA DIE OUTEUR (28 November 2026): produk.aflewering_aan stuur
+  // net die koerierkoste na daardie entiteit (die drukkoste bly waar dit is),
+  // bv. die Speel-Slim-boeke wat Dorrithé self versend.
+  async function kry_druk_ontvanger(produk, veld = "druk_en_aflewering_aan") {
+    const d = produk && produk[veld];
     if (!d || !d.rol_tipe || !d.entiteit_id || !ROL_TIPE_STORES[d.rol_tipe]) return null;
     const entiteit = await kry_entiteit(d.rol_tipe, d.entiteit_id);
     if (!entiteit || !entiteit.subrekening_kode) {
@@ -376,8 +394,9 @@ exports.handler = async (event, context) => {
       getal_harde_kopieë++;
       koerier_tarief = Math.max(koerier_tarief, koerier_tarief_sent(produk));
       const druk_ontvanger = await kry_druk_ontvanger(produk);
-      druk_aan_per_harde_kopie.push(druk_ontvanger ? druk_ontvanger.kode : null);
-      if (druk_ontvanger) druk_entiteit_per_kode[druk_ontvanger.kode] = druk_ontvanger.entiteit_id;
+      const aflewer_ontvanger = druk_ontvanger || (await kry_druk_ontvanger(produk, "aflewering_aan"));
+      druk_aan_per_harde_kopie.push(aflewer_ontvanger ? aflewer_ontvanger.kode : null);
+      if (aflewer_ontvanger) druk_entiteit_per_kode[aflewer_ontvanger.kode] = aflewer_ontvanger.entiteit_id;
       if (!druk_ontvanger) fs_druk_aflewering_sent += druk_sent;
       if (druk_ontvanger && druk_sent > 0) {
         verdeling_per_subrekening[druk_ontvanger.kode] = (verdeling_per_subrekening[druk_ontvanger.kode] || 0) + druk_sent;
@@ -648,12 +667,19 @@ exports.handler = async (event, context) => {
   // maar ons verklein hier ook proporsioneel as 'n laaste vangnet — bv.
   // vir data wat van vóór hierdie reël bestaan het — sodat 'n koper se
   // betaling nooit hierom kan misluk nie.
-  const totale_verdeling_sent = Object.values(verdeling_per_subrekening).reduce((a, b) => a + b, 0);
-  const maks_verdeling_sent = kry_maks_verdeling_sent(totaal_sent) - hosting_totaal_sent - fs_druk_aflewering_sent;
+  // Drukkoste en koerierkoste wat na 'n outeur gaan (druk_en_aflewering_na)
+  // word nie verklein nie: daarmee betaal die outeur die drukker en koerier.
+  // Net die persentasie-dele word verklein.
+  const vas_per_kode = {};
+  for (const [kode, r] of Object.entries(druk_en_aflewering_na)) vas_per_kode[kode] = (r.druk_sent || 0) + (r.aflewering_sent || 0);
+  const vas_totaal_sent = Object.values(vas_per_kode).reduce((a, b) => a + b, 0);
+  const totale_verdeling_sent = Object.values(verdeling_per_subrekening).reduce((a, b) => a + b, 0) - vas_totaal_sent;
+  const maks_verdeling_sent = kry_maks_verdeling_sent(totaal_sent) - hosting_totaal_sent - fs_druk_aflewering_sent - vas_totaal_sent;
   if (totale_verdeling_sent > maks_verdeling_sent && totale_verdeling_sent > 0) {
     const skaal_faktor = Math.max(maks_verdeling_sent, 0) / totale_verdeling_sent;
     for (const kode of Object.keys(verdeling_per_subrekening)) {
-      verdeling_per_subrekening[kode] = Math.floor(verdeling_per_subrekening[kode] * skaal_faktor);
+      const vas = vas_per_kode[kode] || 0;
+      verdeling_per_subrekening[kode] = vas + Math.floor((verdeling_per_subrekening[kode] - vas) * skaal_faktor);
     }
   }
 

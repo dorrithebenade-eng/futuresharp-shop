@@ -1410,6 +1410,10 @@ const WOORDEBOEK = {
     en: "Register or log in to your profile. Your delivery choice and payment follow after that.",
   },
   meld_aan_of_registreer: { af: "Meld aan of registreer", en: "Log in or register" },
+  // Hoeveelheid in die mandjie (28 November 2026, mandjie-bladsy.js)
+  aantal: { af: "Aantal", en: "Quantity" },
+  aantal_minder: { af: "Een minder", en: "One fewer" },
+  aantal_meer: { af: "Een meer", en: "One more" },
   laai_tans: { af: "Laai …", en: "Loading …" },
   sessie_verval: { af: "Sessie verval — meld weer aan.", en: "Session expired — log in again." },
   // Korter weergawe, vir waar 'n aanmeldknoppie langsaan staan (sien
