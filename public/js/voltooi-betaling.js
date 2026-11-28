@@ -491,13 +491,38 @@ async function hanteer_koepon_toepas(items, oorspronklike_totaal, toegangs_token
   }
 }
 
+// Nie aangemeld nie (November 2026): wys reeds wat in die mandjie is, sodat
+// die koper sien haar keuse is bewaar, en sê dat aflewering en betaling
+// ná aanmelding volg. Die bedrae hier is die mandjie se eie; die bediener
+// bereken alles weer by betaling.
 function wys_meld_aan_boodskap() {
   const wrap = document.getElementById("vb-inhoud");
+  const items = kry_mandjie();
+  const opsomming = items.length
+    ? `
+    <section class="vb-afdeling">
+      <h2 class="vb-afdeling-titel">${t("bestelling_opsomming")}</h2>
+      <div class="vb-opsomming-lys">
+        ${items
+          .map(
+            (i) => `
+          <div class="vb-opsomming-ry">
+            <span>${i.titel} <span class="vb-opsomming-formaat">(${i.opsie_naam || etiket_vir_formaat(i.formaat)}${i.geskenk ? `, 🎁 ${t("geskenk_merk")}` : ""})</span></span>
+            <span>${formateer_prys_sent(i.prys_sent)}</span>
+          </div>`
+          )
+          .join("")}
+      </div>
+      <div class="vb-opsomming-totaal">
+        <span>${t("totaal")}</span>
+        <span>${formateer_prys_sent(kry_mandjie_totaal_sent())}</span>
+      </div>
+    </section>`
+    : "";
   wrap.innerHTML = `
-    <p class="stelsel-boodskap">
-      ${t("meld_aan_vir_bestelling")}
-      <a href="/aanmeld.html?terug=/voltooi-betaling.html">${t("meld_aan_of_registreer")}</a>
-    </p>
+    ${opsomming}
+    <p class="stelsel-boodskap">${t("meld_aan_vir_bestelling")}</p>
+    <a class="kaart-aksie vb-betaal-knoppie" href="/aanmeld.html?terug=/voltooi-betaling.html">${t("meld_aan_of_registreer")}</a>
   `;
 }
 

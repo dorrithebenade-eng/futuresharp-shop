@@ -257,6 +257,27 @@ exports.handler = async (event, context) => {
   const verdeling_per_subrekening = {}; // { "ACCT_xxx": sent_bedrag }
   const koepon_gebruikte_items = {}; // kode -> items waarop dit toegepas is
 
+  // DRUKKOSTE EN AFLEWERING NA DIE OUTEUR (November 2026). 'n Boek met
+  // produk.druk_en_aflewering_aan = { rol_tipe, entiteit_id } (bv. "Ek het
+  // jou by jou naam geroep": die outeur laat self druk en aflewer) stuur sy
+  // drukkoste na daardie entiteit se subrekening i.p.v. die hoofrekening.
+  // Die koerierkoste volg as AL die harde kopieë in die bestelling na
+  // dieselfde subrekening gaan; by 'n gemengde bestelling bly dit by die
+  // hoofrekening. Sonder die veld werk alles soos voorheen.
+  const druk_aan_per_harde_kopie = []; // subrekening-kode of null, een per harde kopie
+  const druk_en_aflewering_na = {}; // { kode: { entiteit_id, druk_sent, aflewering_sent } }, dokumentasie
+  const druk_entiteit_per_kode = {};
+  async function kry_druk_ontvanger(produk) {
+    const d = produk && produk.druk_en_aflewering_aan;
+    if (!d || !d.rol_tipe || !d.entiteit_id || !ROL_TIPE_STORES[d.rol_tipe]) return null;
+    const entiteit = await kry_entiteit(d.rol_tipe, d.entiteit_id);
+    if (!entiteit || !entiteit.subrekening_kode) {
+      console.warn(`druk_en_aflewering_aan: ${d.rol_tipe} "${d.entiteit_id}" sonder subrekening, bly by hoofrekening`);
+      return null;
+    }
+    return { kode: entiteit.subrekening_kode, entiteit_id: d.entiteit_id };
+  }
+
   // REEKSPAKKETTE (sien _reekspakkette.js): is al die e-boeke van 'n reeks
   // in die mandjie, kry hulle die pakketprys, versprei oor die boeke. Ons
   // bereken dit vooraf met die katalogus se pryse; koepons geld nie op
@@ -349,6 +370,15 @@ exports.handler = async (event, context) => {
       bevat_harde_kopie = true;
       getal_harde_kopieë++;
       koerier_tarief = Math.max(koerier_tarief, koerier_tarief_sent(produk));
+      const druk_ontvanger = await kry_druk_ontvanger(produk);
+      druk_aan_per_harde_kopie.push(druk_ontvanger ? druk_ontvanger.kode : null);
+      if (druk_ontvanger) druk_entiteit_per_kode[druk_ontvanger.kode] = druk_ontvanger.entiteit_id;
+      if (druk_ontvanger && druk_sent > 0) {
+        verdeling_per_subrekening[druk_ontvanger.kode] = (verdeling_per_subrekening[druk_ontvanger.kode] || 0) + druk_sent;
+        const rek = (druk_en_aflewering_na[druk_ontvanger.kode] =
+          druk_en_aflewering_na[druk_ontvanger.kode] || { entiteit_id: druk_ontvanger.entiteit_id, druk_sent: 0, aflewering_sent: 0 });
+        rek.druk_sent += druk_sent;
+      }
     }
 
     // Leen-items kry 'n verval-datum — bereken NOU, server-kant, sodat 'n
@@ -455,6 +485,14 @@ exports.handler = async (event, context) => {
     aflewering = { ...(aflewering || {}), metode };
     afleweringskoste = afleweringskoste_sent(getal_harde_kopieë, metode, koerier_tarief);
     totaal_sent += afleweringskoste;
+    // Koerier na die outeur net as elke harde kopie na dieselfde subrekening gaan.
+    const aflewer_kode = druk_aan_per_harde_kopie[0];
+    if (afleweringskoste > 0 && aflewer_kode && druk_aan_per_harde_kopie.every((k) => k === aflewer_kode)) {
+      verdeling_per_subrekening[aflewer_kode] = (verdeling_per_subrekening[aflewer_kode] || 0) + afleweringskoste;
+      const rek = (druk_en_aflewering_na[aflewer_kode] =
+        druk_en_aflewering_na[aflewer_kode] || { entiteit_id: druk_entiteit_per_kode[aflewer_kode], druk_sent: 0, aflewering_sent: 0 });
+      rek.aflewering_sent = afleweringskoste;
+    }
   } else {
     aflewering = null;
   }
@@ -695,6 +733,7 @@ exports.handler = async (event, context) => {
     bevat_harde_kopie,
     aflewering: aflewering || null,
     afleweringskoste_sent: afleweringskoste,
+    ...(Object.keys(druk_en_aflewering_na).length ? { druk_en_aflewering_na } : {}),
     verdeling: subrekening_kodes.length ? verdeling_per_subrekening : null,
     split_code,
     split_fout,
