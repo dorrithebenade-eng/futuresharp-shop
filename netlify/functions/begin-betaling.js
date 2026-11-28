@@ -267,6 +267,11 @@ exports.handler = async (event, context) => {
   const druk_aan_per_harde_kopie = []; // subrekening-kode of null, een per harde kopie
   const druk_en_aflewering_na = {}; // { kode: { entiteit_id, druk_sent, aflewering_sent } }, dokumentasie
   const druk_entiteit_per_kode = {};
+  // Drukkoste en koerierkoste wat by die hoofrekening bly om die drukker en
+  // koerier te betaal. Die veiligheidsnet hieronder hou dit buite die
+  // verdeelbare deel, sodat Paystack se fooi (ook op hierdie bedrae) uit die
+  // outeurs se deel kom en nie uit die drukker of koerier se geld nie.
+  let fs_druk_aflewering_sent = 0;
   async function kry_druk_ontvanger(produk) {
     const d = produk && produk.druk_en_aflewering_aan;
     if (!d || !d.rol_tipe || !d.entiteit_id || !ROL_TIPE_STORES[d.rol_tipe]) return null;
@@ -373,6 +378,7 @@ exports.handler = async (event, context) => {
       const druk_ontvanger = await kry_druk_ontvanger(produk);
       druk_aan_per_harde_kopie.push(druk_ontvanger ? druk_ontvanger.kode : null);
       if (druk_ontvanger) druk_entiteit_per_kode[druk_ontvanger.kode] = druk_ontvanger.entiteit_id;
+      if (!druk_ontvanger) fs_druk_aflewering_sent += druk_sent;
       if (druk_ontvanger && druk_sent > 0) {
         verdeling_per_subrekening[druk_ontvanger.kode] = (verdeling_per_subrekening[druk_ontvanger.kode] || 0) + druk_sent;
         const rek = (druk_en_aflewering_na[druk_ontvanger.kode] =
@@ -487,7 +493,9 @@ exports.handler = async (event, context) => {
     totaal_sent += afleweringskoste;
     // Koerier na die outeur net as elke harde kopie na dieselfde subrekening gaan.
     const aflewer_kode = druk_aan_per_harde_kopie[0];
-    if (afleweringskoste > 0 && aflewer_kode && druk_aan_per_harde_kopie.every((k) => k === aflewer_kode)) {
+    const aflewering_na_outeur = afleweringskoste > 0 && aflewer_kode && druk_aan_per_harde_kopie.every((k) => k === aflewer_kode);
+    if (!aflewering_na_outeur) fs_druk_aflewering_sent += afleweringskoste;
+    if (aflewering_na_outeur) {
       verdeling_per_subrekening[aflewer_kode] = (verdeling_per_subrekening[aflewer_kode] || 0) + afleweringskoste;
       const rek = (druk_en_aflewering_na[aflewer_kode] =
         druk_en_aflewering_na[aflewer_kode] || { entiteit_id: druk_entiteit_per_kode[aflewer_kode], druk_sent: 0, aflewering_sent: 0 });
@@ -641,7 +649,7 @@ exports.handler = async (event, context) => {
   // vir data wat van vóór hierdie reël bestaan het — sodat 'n koper se
   // betaling nooit hierom kan misluk nie.
   const totale_verdeling_sent = Object.values(verdeling_per_subrekening).reduce((a, b) => a + b, 0);
-  const maks_verdeling_sent = kry_maks_verdeling_sent(totaal_sent) - hosting_totaal_sent;
+  const maks_verdeling_sent = kry_maks_verdeling_sent(totaal_sent) - hosting_totaal_sent - fs_druk_aflewering_sent;
   if (totale_verdeling_sent > maks_verdeling_sent && totale_verdeling_sent > 0) {
     const skaal_faktor = Math.max(maks_verdeling_sent, 0) / totale_verdeling_sent;
     for (const kode of Object.keys(verdeling_per_subrekening)) {
