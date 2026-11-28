@@ -511,8 +511,18 @@ exports.handler = async (event, context) => {
     afleweringskoste = afleweringskoste_sent(getal_harde_kopieë, metode, koerier_tarief);
     totaal_sent += afleweringskoste;
     // Koerier na die outeur net as elke harde kopie na dieselfde subrekening gaan.
-    const aflewer_kode = druk_aan_per_harde_kopie[0];
-    const aflewering_na_outeur = afleweringskoste > 0 && aflewer_kode && druk_aan_per_harde_kopie.every((k) => k === aflewer_kode);
+    // Een ontvanger vir al die harde kopieë: die koerierkoste gaan na hom.
+    // Gemeng (bv. Eugene se boek saam met Dorrithé of Ignatius s'n): Dorrithé
+    // versend die pakkie, dus gaan dit na haar as sy een van die ontvangers is
+    // (28 November 2026). Anders bly dit by die hoofrekening.
+    const HOOF_VERSENDER = "dorrithe";
+    let aflewer_kode = druk_aan_per_harde_kopie[0];
+    if (!druk_aan_per_harde_kopie.every((k) => k === aflewer_kode)) {
+      aflewer_kode = Object.keys(druk_entiteit_per_kode).find(
+        (k) => druk_entiteit_per_kode[k] === HOOF_VERSENDER && druk_aan_per_harde_kopie.includes(k)
+      ) || null;
+    }
+    const aflewering_na_outeur = afleweringskoste > 0 && !!aflewer_kode;
     if (!aflewering_na_outeur) fs_druk_aflewering_sent += afleweringskoste;
     if (aflewering_na_outeur) {
       verdeling_per_subrekening[aflewer_kode] = (verdeling_per_subrekening[aflewer_kode] || 0) + afleweringskoste;
