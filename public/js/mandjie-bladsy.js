@@ -21,7 +21,7 @@ function bou_mandjie_ry(item) {
             <span class="mandjie-aantal-getal">${item_aantal(item)}</span>
             <button type="button" class="mandjie-aantal-knop" data-stap="1" aria-label="${t("aantal_meer")}">+</button>
           </span>`
-        : ""}
+        : `<span class="mandjie-aantal-leeg"></span>`}
       <span class="mandjie-ry-prys">${formateer_prys_sent(item.prys_sent * item_aantal(item))}</span>
       <button class="mandjie-verwyder" data-slug="${item.produk_slug}" data-formaat="${item.formaat}" data-geskenk="${item.geskenk ? "1" : ""}" data-opsie="${item.opsie || ""}"
         aria-label="${t("verwyder")} ${item.titel} (${etiket_vir_formaat(item.formaat)})">
@@ -92,8 +92,18 @@ function wys_mandjie() {
     .mandjie-geskenk-merk{display:inline-block;background:#FDE8E1;color:#EC5832;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;margin-left:4px}
     .mandjie-geskenk-kop{font-weight:700;color:#479F91;margin:18px 0 2px;letter-spacing:.03em}
     .mandjie-geskenk-nota{font-size:13px;color:#6b6b6b;margin:0 0 6px}
-    .mandjie-aantal{display:inline-flex;align-items:center;gap:6px;margin-right:12px}
-    .mandjie-aantal-knop{width:30px;height:30px;border-radius:50%;border:1.5px solid #479F91;background:#fff;color:#479F91;font-size:17px;font-weight:700;line-height:1;cursor:pointer}
+    .mandjie-ry{grid-template-columns:1fr auto auto auto}
+    .mandjie-aantal{display:inline-flex;align-items:center;gap:6px}
+    .mandjie-aantal-knop{width:32px;height:32px;border-radius:50%;border:1.5px solid #479F91;background:#fff;color:#479F91;font-size:17px;font-weight:700;line-height:1;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center}
+    @media (max-width:480px){
+      .mandjie-ry{grid-template-columns:1fr auto;row-gap:10px}
+      .mandjie-ry-info{grid-column:1/-1}
+      .mandjie-aantal{grid-column:1;justify-self:start}
+      .mandjie-aantal-leeg{display:block;grid-column:1}
+      .mandjie-ry-prys{grid-column:2;justify-self:end}
+      .mandjie-verwyder{grid-column:1/-1;justify-self:start}
+      .mandjie-aantal-knop{width:38px;height:38px;font-size:19px}
+    }
     .mandjie-aantal-knop:disabled{opacity:.35;cursor:default}
     .mandjie-aantal-getal{min-width:22px;text-align:center;font-weight:700}
   `;
