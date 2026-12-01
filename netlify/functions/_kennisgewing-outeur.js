@@ -18,6 +18,7 @@
 // terug in plaas van te gooi.
 
 const { kry_store } = require("./_blob-store");
+const { METODE_NAME } = require("./_aflewering");
 const { stuur_epos, ontsnap } = require("./_stuur-epos");
 const { kry_formaat_data } = require("./_harde-kopie-opsies");
 
@@ -138,6 +139,17 @@ function aflewering_blok(bestelling) {
     const selfoon = bestelling.koper && bestelling.koper.selfoonnommer;
     return "Die koper haal self in Pretoria af. Future Sharp reël die tyd en plek per e-pos." +
       (selfoon ? `<br>Selfoon ${ontsnap(selfoon)}` : "");
+  }
+
+  // Pudo-kassie of PAXI by PEP (1 Desember 2026): geen straatadres nie.
+  if (aflewering.punt) {
+    const punt_reels = [
+      `<b>${ontsnap(METODE_NAME[aflewering.metode] || "Afhaalpunt")}</b>`,
+      `Punt: ${ontsnap(aflewering.punt)}`,
+    ];
+    if (aflewering.ontvanger) punt_reels.push(`Ontvanger: ${ontsnap(aflewering.ontvanger)}`);
+    if (aflewering.selfoon) punt_reels.push(`Selfoon ${ontsnap(aflewering.selfoon)}`);
+    return punt_reels.join("<br>");
   }
 
   const reels = [];

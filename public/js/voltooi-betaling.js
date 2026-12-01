@@ -23,6 +23,41 @@ let BOEKE_TOTAAL_SENT = 0;
 let AFLEWERING_SENT = 0;
 let KOERIER_SENT = 0;
 let KOERIER_VAN_BEDIENER = NaN;
+// Die bediener se bedrae per opsie (kry-mandjie-prys.js: aflewer_opsies).
+let AFLEWER_OPSIES = null;
+let AFLEWER_VAN_BEDIENER = null;
+const PROVINSIES = [
+  "Gauteng", "Mpumalanga", "Limpopo", "Noordwes", "Vrystaat",
+  "KwaZulu-Natal", "Oos-Kaap", "Wes-Kaap", "Noord-Kaap",
+];
+const PUNT_METODES = ["pudo", "paxi_vinnig", "paxi_stadig"];
+
+// Terugval as die bediener nie geantwoord het nie: dieselfde trappe as _aflewering.js.
+function aflewer_opsies_plaaslik(n) {
+  const trap = (lys) => { const t = lys.find((x) => n <= x[0]); return t ? t[1] : null; };
+  const elders = koerier_sent_vir(n);
+  return {
+    koerier_gauteng: trap([[15, 13500], [30, 22000]]) || elders,
+    koerier_elders: elders,
+    pudo: trap([[5, 9000], [15, 10000], [30, 13500]]),
+    paxi_stadig: trap([[15, 6500], [30, 12500]]),
+    paxi_vinnig: trap([[15, 11500], [30, 14500]]),
+  };
+}
+
+// Die bedrag vir die gekose opsie, of null as dit nog nie bekend is nie
+// (deur tot deur sonder provinsie).
+function aflewer_bedrag(metode) {
+  const o = AFLEWER_OPSIES || {};
+  if (metode === "afhaal") return 0;
+  if (metode === "koerier") {
+    const sel = document.getElementById("adres-provinsie");
+    const prov = sel ? sel.value : "";
+    if (!prov) return null;
+    return prov === "Gauteng" ? o.koerier_gauteng : o.koerier_elders;
+  }
+  return o[metode] == null ? null : o[metode];
+}
 
 // Dieselfde trappe as _aflewering.js (1 Desember 2026): 1-5 R150, 6-15 R155,
 // 16-30 R220, 31-45 R265, 46-65 R370, plus R6 per boek bo 65.
@@ -37,18 +72,19 @@ function koerier_sent_vir(getal) {
 // nie. Later kom meer koerierdienste by as ekstra radioknoppies.
 function gekose_metode() {
   const k = document.querySelector('input[name="aflewer-metode"]:checked');
-  if (!k) return null;
-  return k.value === "afhaal" ? "afhaal" : "koerier";
+  return k ? k.value : null;
 }
 
 function werk_totaal_by() {
   const ry = document.getElementById("vb-aflewering-ry");
   if (ry) {
     const metode = gekose_metode();
-    AFLEWERING_SENT = metode === "koerier" ? KOERIER_SENT : 0;
+    const bedrag = metode ? aflewer_bedrag(metode) : null;
+    AFLEWERING_SENT = bedrag || 0;
     ry.style.display = "";
     document.getElementById("vb-aflewering-bedrag").textContent = !metode
       ? t("aflewering_nog_nie_gekies")
+      : bedrag === null ? t("aflewering_provinsie_eers")
       : AFLEWERING_SENT ? formateer_prys_sent(AFLEWERING_SENT) : t("aflewering_gratis");
   }
   VERTOONDE_TOTAAL_SENT = BOEKE_TOTAAL_SENT + AFLEWERING_SENT;
@@ -144,18 +180,27 @@ function bou_opsomming(items, totaal, pakkette) {
 function is_hk_geskenk(i) { return i.geskenk === true && i.formaat === "harde_kopie"; }
 
 function bou_aflewer_afdeling(met_kaartjie, as_geskenk) {
+  // AFLEWERINGSOPSIES (1 Desember 2026): deur tot deur, Pudo-kassie, PAXI by
+  // PEP (twee spoed) of afhaal. 'n Geskenk gaan altyd deur tot deur.
+  const opsie = (waarde, etiket) => `
+        <label class="aflewer-opsie" data-metode="${waarde}" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;">
+          <input type="radio" name="aflewer-metode" value="${waarde}"${as_geskenk && waarde === "koerier" ? " checked" : ""} style="margin-top:4px;">
+          <span>${etiket} <span class="aflewer-opsie-bedrag" id="vb-bedrag-${waarde}" style="color:#666"></span></span>
+        </label>`;
+  const provinsie_opsies = PROVINSIES.map((p) => `<option value="${p}">${p}</option>`).join("");
   return `
     <section class="vb-afdeling">
       <h2 class="vb-afdeling-titel">${as_geskenk ? "🎁 " : ""}${t("aflewering_titel")}</h2>
       <p class="vb-afdeling-nota">${t(as_geskenk ? "aflewering_geskenk_nota" : "aflewering_nota")}</p>
 
-      <div class="aflewer-metodes" style="display:flex;flex-direction:column;gap:8px;margin:8px 0 16px;">
-        <label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
-          <input type="radio" name="aflewer-metode" value="koerier"${as_geskenk ? " checked" : ""}>
-          <span>${t("aflewering_metode_koerier")} <span id="vb-koerier-bedrag" style="color:#666"></span></span>
-        </label>
-        ${as_geskenk ? "" : `<label style="display:flex;gap:10px;align-items:center;cursor:pointer;">
-          <input type="radio" name="aflewer-metode" value="afhaal">
+      <div class="aflewer-metodes" style="display:flex;flex-direction:column;gap:10px;margin:8px 0 16px;">
+        ${opsie("koerier", t("aflewering_metode_koerier"))}
+        ${as_geskenk ? "" : `
+        ${opsie("pudo", t("aflewering_metode_pudo"))}
+        ${opsie("paxi_vinnig", t("aflewering_metode_paxi_vinnig"))}
+        ${opsie("paxi_stadig", t("aflewering_metode_paxi_stadig"))}
+        <label class="aflewer-opsie" data-metode="afhaal" style="display:flex;gap:10px;align-items:flex-start;cursor:pointer;">
+          <input type="radio" name="aflewer-metode" value="afhaal" style="margin-top:4px;">
           <span>${t("aflewering_metode_afhaal")} <span style="color:#666">(${t("aflewering_gratis")})</span></span>
         </label>`}
         <p id="vb-afhaal-nota" class="vb-afdeling-nota" style="display:none;margin:4px 0 0;">${t("aflewering_afhaal_nota")}</p>
@@ -168,23 +213,38 @@ function bou_aflewer_afdeling(met_kaartjie, as_geskenk) {
         <label class="veld-etiket" for="adres-selfoon">${t("ontvanger_selfoon")} <span class="veld-verplig">${t("verplig")}</span></label>
         <input type="tel" id="adres-selfoon" class="veld-invoer" placeholder="08x xxx xxxx">` : ""}
         <label class="veld-etiket" for="adres-straat">${t("straatadres")}</label>
-        <input type="text" id="adres-straat" class="veld-invoer">
+        <input type="text" id="adres-straat" class="veld-invoer" autocomplete="street-address">
         <label class="veld-etiket" for="adres-stad">${t("stad")}</label>
         <input type="text" id="adres-stad" class="veld-invoer">
         <div class="veld-ry">
           <div>
             <label class="veld-etiket" for="adres-provinsie">${t("provinsie")}</label>
-            <input type="text" id="adres-provinsie" class="veld-invoer">
+            <select id="adres-provinsie" class="veld-invoer">
+              <option value="">${t("aflewering_kies_provinsie")}</option>
+              ${provinsie_opsies}
+            </select>
           </div>
           <div>
             <label class="veld-etiket" for="adres-poskode">${t("poskode")}</label>
-            <input type="text" id="adres-poskode" class="veld-invoer">
+            <input type="text" id="adres-poskode" class="veld-invoer" inputmode="numeric">
           </div>
         </div>
         ${met_kaartjie ? `
         <label class="veld-etiket" for="adres-kaartjie">${t("kaartjie_boodskap_etiket")} <span class="veld-opsioneel">${t("opsioneel")}</span></label>
         <textarea id="adres-kaartjie" class="veld-invoer" rows="3" maxlength="300"></textarea>` : ""}
       </div>
+
+      ${as_geskenk ? "" : `
+      <div id="aflewer-punt-blok" class="aflewer-blok" style="display:none;">
+        <p id="vb-punt-nota" class="vb-afdeling-nota" style="margin-top:0;"></p>
+        <label class="veld-etiket" for="punt-ontvanger">${t("ontvanger_naam")}</label>
+        <input type="text" id="punt-ontvanger" class="veld-invoer" autocomplete="name">
+        <label class="veld-etiket" for="punt-selfoon">${t("aflewering_punt_selfoon")}</label>
+        <input type="tel" id="punt-selfoon" class="veld-invoer" placeholder="08x xxx xxxx">
+        <label class="veld-etiket" for="punt-naam" id="punt-naam-etiket"></label>
+        <input type="text" id="punt-naam" class="veld-invoer">
+        <p class="vb-afdeling-nota" style="margin:4px 0 0;"><a id="punt-hulp" href="#" target="_blank" rel="noopener"></a></p>
+      </div>`}
     </section>
   `;
 }
@@ -237,6 +297,12 @@ function valideer_en_bou_bestelling(items, totaal, bestelnommer, bevat_harde_kop
     foute.push(t("aflewering_metode_verplig"));
   } else if (bevat_harde_kopie && !hk_geskenk && gekose_metode() === "afhaal") {
     aflewering = { metode: "afhaal" };
+  } else if (bevat_harde_kopie && !hk_geskenk && PUNT_METODES.includes(gekose_metode())) {
+    const ontvanger = document.getElementById("punt-ontvanger").value.trim();
+    const selfoon_p = document.getElementById("punt-selfoon").value.trim();
+    const punt = document.getElementById("punt-naam").value.trim();
+    if (!ontvanger || !selfoon_p || !punt) foute.push(t("aflewering_punt_verplig"));
+    else aflewering = { metode: gekose_metode(), ontvanger, selfoon: selfoon_p, punt };
   } else if (bevat_harde_kopie) {
     // Die ontvanger is nie noodwendig die koper nie — 'n boek word as
     // geskenk gekoop. Daarom leef die naam by die adres, nie by koper.
@@ -247,9 +313,10 @@ function valideer_en_bou_bestelling(items, totaal, bestelnommer, bevat_harde_kop
     const poskode = document.getElementById("adres-poskode").value.trim();
 
     if (!ontvanger) foute.push(t("ontvanger_verplig"));
-    if (!straat || !stad || !provinsie || !poskode) {
+    if (!straat || !stad || !poskode) {
       foute.push(t("volledige_adres_verplig"));
     }
+    if (!provinsie) foute.push(t("aflewering_provinsie_verplig"));
 
     if (ontvanger && straat && stad && provinsie && poskode) {
       aflewering = { metode: "koerier", ontvanger, straat, stad, provinsie, poskode };
@@ -557,6 +624,7 @@ async function laai_vb() {
       totaal = prys.totaal_sent;
       pakkette = prys.pakkette || [];
       KOERIER_VAN_BEDIENER = Number(prys.koerier_sent);
+      AFLEWER_VAN_BEDIENER = prys.aflewer_opsies || null;
     }
   } catch (_) {
     /* die mandjie se som bly staan */
@@ -577,23 +645,56 @@ async function laai_vb() {
     <button class="kaart-aksie vb-betaal-knoppie" id="gaan-na-betaling">${t("gaan_na_betaling")}</button>
   `;
 
-  // Aflewering vir harde kopieë: koerierkoste volgens die getal boeke.
+  // Aflewering vir harde kopieë (1 Desember 2026): elke opsie se bedrag volgens
+  // die getal boeke; deur tot deur ook volgens die provinsie.
   if (bevatHardeKopie) {
-    // Die bediener se bedrag (kry-mandjie-prys.js) ken elke boek se eie
-    // koeriertarief; die plaaslike trappe is net 'n terugval.
-    KOERIER_SENT = Number.isFinite(KOERIER_VAN_BEDIENER) && KOERIER_VAN_BEDIENER > 0
-      ? KOERIER_VAN_BEDIENER
-      : koerier_sent_vir(kry_mandjie_getal_harde_kopieë());
-    document.getElementById("vb-koerier-bedrag").textContent = `(${formateer_prys_sent(KOERIER_SENT)})`;
-    document.querySelectorAll('input[name="aflewer-metode"]').forEach((r) =>
-      r.addEventListener("change", () => {
-        const afhaal = gekose_metode() === "afhaal";
-        document.getElementById("aflewer-adres-blok").style.display = gekose_metode() === "koerier" ? "" : "none";
-        document.getElementById("vb-afhaal-nota").style.display = afhaal ? "" : "none";
-        werk_totaal_by();
-      })
-    );
-    werk_totaal_by();
+    AFLEWER_OPSIES = (AFLEWER_VAN_BEDIENER && typeof AFLEWER_VAN_BEDIENER === "object")
+      ? AFLEWER_VAN_BEDIENER
+      : aflewer_opsies_plaaslik(kry_mandjie_getal_harde_kopieë());
+    const o = AFLEWER_OPSIES;
+    const merk = (metode, bedrag, vanaf) => {
+      const veld = document.getElementById(`vb-bedrag-${metode}`);
+      if (!veld) return;
+      const radio = document.querySelector(`input[name="aflewer-metode"][value="${metode}"]`);
+      if (bedrag === null || bedrag === undefined) {
+        veld.textContent = `(${t("aflewering_te_veel")})`;
+        if (radio) radio.disabled = true;
+      } else {
+        veld.textContent = `(${vanaf ? t("aflewering_vanaf") + " " : ""}${formateer_prys_sent(bedrag)})`;
+      }
+    };
+    const gekose_prov = () => (document.getElementById("adres-provinsie") || {}).value || "";
+    const merk_koerier = () => {
+      const prov = gekose_prov();
+      if (prov) merk("koerier", prov === "Gauteng" ? o.koerier_gauteng : o.koerier_elders, false);
+      else merk("koerier", Math.min(o.koerier_gauteng, o.koerier_elders), true);
+    };
+    merk_koerier();
+    ["pudo", "paxi_vinnig", "paxi_stadig"].forEach((m) => merk(m, o[m], false));
+
+    const wys_blokke = () => {
+      const metode = gekose_metode();
+      document.getElementById("aflewer-adres-blok").style.display = metode === "koerier" ? "" : "none";
+      document.getElementById("vb-afhaal-nota").style.display = metode === "afhaal" ? "" : "none";
+      const punt_blok = document.getElementById("aflewer-punt-blok");
+      if (punt_blok) {
+        const is_punt = PUNT_METODES.includes(metode);
+        punt_blok.style.display = is_punt ? "" : "none";
+        if (is_punt) {
+          const pudo = metode === "pudo";
+          document.getElementById("vb-punt-nota").textContent = t(pudo ? "aflewering_pudo_nota" : "aflewering_paxi_nota");
+          document.getElementById("punt-naam-etiket").textContent = t(pudo ? "aflewering_punt_pudo" : "aflewering_punt_paxi");
+          const hulp = document.getElementById("punt-hulp");
+          hulp.textContent = t(pudo ? "aflewering_punt_pudo_hulp" : "aflewering_punt_paxi_hulp");
+          hulp.href = pudo ? "https://www.pudo.co.za/" : "https://www.paxi.co.za/";
+        }
+      }
+      werk_totaal_by();
+    };
+    document.querySelectorAll('input[name="aflewer-metode"]').forEach((r) => r.addEventListener("change", wys_blokke));
+    const prov_sel = document.getElementById("adres-provinsie");
+    if (prov_sel) prov_sel.addEventListener("change", () => { merk_koerier(); werk_totaal_by(); });
+    wys_blokke();
   }
 
   // Voorvul die kontak-epos met die aangemelde koper se e-pos, as gerief

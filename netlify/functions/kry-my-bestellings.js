@@ -60,7 +60,9 @@ function aflewering_vir_outeur(bestelling) {
     poskode: aflewering.poskode || "",
     selfoon: koper.selfoonnommer || "",
     kaartjie: aflewering.kaartjie || "",
-    metode: aflewering.metode === "afhaal" ? "afhaal" : "koerier",
+    metode: ["afhaal", "pudo", "paxi_vinnig", "paxi_stadig"].includes(aflewering.metode) ? aflewering.metode : "koerier",
+    punt: aflewering.punt || "",
+    punt_selfoon: aflewering.punt ? aflewering.selfoon || "" : "",
   };
 }
 

@@ -55,7 +55,7 @@ const { stuur_koper_bevestiging } = require("./_kennisgewing-koper");
 const { kry_aktiewe_pakkette, pas_pakkette_toe_per_groep } = require("./_reekspakkette");
 const { is_eie_item, skoon_geskenk_besonderhede, skep_geskenk_vir_bestelling } = require("./_geskenke");
 const { kry_formaat_data } = require("./_harde-kopie-opsies");
-const { drukkoste_sent, boekdeel_sent, skoon_metode, afleweringskoste_sent, koerier_tarief_sent } = require("./_aflewering");
+const { drukkoste_sent, boekdeel_sent, skoon_metode, afleweringskoste_sent, koerier_tarief_sent, PUNT_METODES, PROVINSIES } = require("./_aflewering");
 const { kry_item_name } = require("./_fisiese-items");
 
 // Rol_tipe → watter Blobs-store die entiteit se subrekening-kode in is.
@@ -137,6 +137,10 @@ exports.handler = async (event, context) => {
     const selfoon = String(aflewering.selfoon || "").trim().slice(0, 30);
     if (selfoon) aflewering.selfoon = selfoon;
     else delete aflewering.selfoon;
+    // Die gekose Pudo-kassie of PEP-winkel (1 Desember 2026).
+    const punt = String(aflewering.punt || "").trim().slice(0, 200);
+    if (punt) aflewering.punt = punt;
+    else delete aflewering.punt;
   }
 
   if (!bestelnommer || !items || !items.length || !koper || !koper.epos || !koper.selfoonnommer) {
@@ -498,17 +502,30 @@ exports.handler = async (event, context) => {
     const is_geskenk = !!(aflewering && aflewering.geskenk);
     // 'n Geskenk gaan altyd per koerier na die ontvanger.
     const metode = is_geskenk ? "koerier" : skoon_metode(aflewering && aflewering.metode);
+    const a = aflewering || {};
     if (metode === "koerier") {
-      const a = aflewering || {};
       const verplig = is_geskenk
         ? ["ontvanger", "selfoon", "straat", "stad", "provinsie", "poskode"]
         : ["ontvanger", "straat", "stad", "provinsie", "poskode"];
       if (!verplig.every((k) => String(a[k] || "").trim())) {
         return { statusCode: 400, body: "Vul asseblief die volledige afleweringsadres in" };
       }
+      if (!PROVINSIES.includes(String(a.provinsie).trim())) {
+        return { statusCode: 400, body: "Kies asseblief die provinsie uit die lys" };
+      }
+    }
+    // Pudo-kassie of PAXI by PEP (1 Desember 2026): die ontvanger se naam,
+    // selfoon (vir die PIN per SMS) en die gekose kassie of PEP-punt.
+    if (PUNT_METODES.includes(metode)) {
+      if (!["ontvanger", "selfoon", "punt"].every((k) => String(a[k] || "").trim())) {
+        return { statusCode: 400, body: "Vul asseblief die ontvanger, selfoon en kassie of PEP-winkel in" };
+      }
     }
     aflewering = { ...(aflewering || {}), metode };
-    afleweringskoste = afleweringskoste_sent(getal_harde_kopieë, metode, koerier_tarief);
+    afleweringskoste = afleweringskoste_sent(getal_harde_kopieë, metode, koerier_tarief, a.provinsie);
+    if (afleweringskoste === null) {
+      return { statusCode: 400, body: "Hierdie afleweringsopsie is nie beskikbaar vir soveel boeke nie. Kies deur-tot-deur." };
+    }
     totaal_sent += afleweringskoste;
     // Koerier na die outeur net as elke harde kopie na dieselfde subrekening gaan.
     // Een ontvanger vir al die harde kopieë: die koerierkoste gaan na hom.

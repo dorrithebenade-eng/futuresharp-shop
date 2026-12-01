@@ -81,8 +81,11 @@ function bou_bestelling_kaart(b) {
     const a = b.aflewering || {};
     const e = (x) => String(x || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const kontak = `${e(b.koper && b.koper.epos)}${b.koper && b.koper.selfoonnommer ? ` · ${e(b.koper.selfoonnommer)}` : ""}`;
+    const punt_naam = { pudo: "Pudo-kassie", paxi_vinnig: "PAXI by PEP, 3-5 dae", paxi_stadig: "PAXI by PEP, 7-9 dae" }[a.metode];
     drukker_html += a.metode === "afhaal"
       ? `<p class="paneel-bestelling-koepon">🏠 Afhaal in Pretoria · stuur tyd en plek aan ${kontak}</p>`
+      : punt_naam
+      ? `<p class="paneel-bestelling-koepon">📦 ${punt_naam}: <strong>${e(a.punt)}</strong> · vir ${e(a.ontvanger)}${a.selfoon ? ` (${e(a.selfoon)})` : ""} · ${kontak}</p>`
       : a.geskenk
       ? `<p class="paneel-bestelling-koepon"><span style="background:#FAECE7;color:#712B13;border-radius:6px;padding:2px 8px;font-weight:600;">🎁 GESKENK: geen prys of faktuur in die pakkie</span></p>` +
         `<p class="paneel-bestelling-koepon">🚚 Koerier na <strong>${e(a.ontvanger)}</strong>, ${[a.straat, a.stad, a.provinsie, a.poskode].filter(Boolean).map(e).join(", ")}${a.selfoon ? ` · ${e(a.selfoon)}` : ""}</p>` +

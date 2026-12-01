@@ -46,8 +46,46 @@ function boekdeel_sent(formaat_data) {
   return Math.max(0, Math.round(Number(formaat_data && formaat_data.prys_sent) || 0) - drukkoste_sent(formaat_data));
 }
 
+// AFLEWERINGSOPSIES (1 Desember 2026). Die koper kies een; Dorrithé bespreek
+// self by The Courier Guy of PAXI. Die bedrag hang af van die getal boeke en,
+// by deur-tot-deur, die provinsie (Gauteng is plaaslik en goedkoper).
+//   koerier      Courier Guy deur tot deur
+//   pudo         Courier Guy na 'n Pudo-kassie (deur na kassie)
+//   paxi_stadig  PAXI by PEP, 7-9 werksdae
+//   paxi_vinnig  PAXI by PEP, 3-5 werksdae
+//   afhaal       gratis in Pretoria
+const METODES = ["koerier", "pudo", "paxi_stadig", "paxi_vinnig", "afhaal"];
+const PUNT_METODES = ["pudo", "paxi_stadig", "paxi_vinnig"]; // die koper kies 'n kassie of PEP
+
+const PROVINSIES = [
+  "Gauteng", "Mpumalanga", "Limpopo", "Noordwes", "Vrystaat",
+  "KwaZulu-Natal", "Oos-Kaap", "Wes-Kaap", "Noord-Kaap",
+];
+
+// Kassie en PEP: net tot by 'n sekere grootte (Pudo medium 10 kg, PAXI se groot sak 10 kg).
+const PUNT_TRAPPE = {
+  pudo: [{ tot: 5, sent: 9000 }, { tot: 15, sent: 10000 }, { tot: 30, sent: 13500 }],
+  paxi_stadig: [{ tot: 15, sent: 6500 }, { tot: 30, sent: 12500 }],
+  paxi_vinnig: [{ tot: 15, sent: 11500 }, { tot: 30, sent: 14500 }],
+};
+// Deur tot deur binne Gauteng (Courier Guy se plaaslike tarief).
+const GAUTENG_TRAPPE = [{ tot: 15, sent: 13500 }, { tot: 30, sent: 22000 }];
+
+// Leesbare naam vir e-posse en die paneel.
+const METODE_NAME = {
+  koerier: "Koerier na die deur",
+  pudo: "Pudo-kassie",
+  paxi_vinnig: "PAXI by PEP (3-5 werksdae)",
+  paxi_stadig: "PAXI by PEP (7-9 werksdae)",
+  afhaal: "Afhaal in Pretoria",
+};
+
 function skoon_metode(m) {
-  return m === "afhaal" ? "afhaal" : "koerier";
+  return METODES.includes(m) ? m : "koerier";
+}
+
+function is_gauteng(provinsie) {
+  return /^\s*gauteng\s*$/i.test(String(provinsie || ""));
 }
 
 // Die boek se eie koeriertarief, of die standaard eerste trap as hy geen eie
@@ -59,15 +97,39 @@ function koerier_tarief_sent(produk) {
   return eie > 0 ? eie : KOERIER_TRAPPE[0].sent;
 }
 
-function afleweringskoste_sent(getal_harde_kopieë, metode, tarief_sent) {
+// Gee die bedrag in sent, of null as die opsie nie vir soveel boeke werk nie
+// (bv. meer as 30 boeke pas nie in 'n kassie of PAXI-sak nie).
+function afleweringskoste_sent(getal_harde_kopieë, metode, tarief_sent, provinsie) {
   const n = Math.max(0, Math.round(Number(getal_harde_kopieë) || 0));
-  if (!n || skoon_metode(metode) === "afhaal") return 0;
-  // 'n Eie tarief vervang die eerste trap, ook as dit laer is (bv. R120 vir
-  // "Ek het jou by jou naam geroep", wat op byjounaam.co.za as "tot by jou
-  // deur" gewys word); die volgende trappe skuif ewe veel.
+  const m = skoon_metode(metode);
+  if (!n || m === "afhaal") return 0;
+  if (PUNT_TRAPPE[m]) {
+    const trap = PUNT_TRAPPE[m].find((t) => n <= t.tot);
+    return trap ? trap.sent : null;
+  }
+  // Deur tot deur. 'n Eie tarief (produk.formate.harde_kopie.koerier_sent)
+  // vervang die eerste trap; die volgende trappe skuif ewe veel.
+  if (is_gauteng(provinsie)) {
+    const trap = GAUTENG_TRAPPE.find((t) => n <= t.tot);
+    if (trap) return trap.sent;
+  }
   const eie = Math.round(Number(tarief_sent) || 0);
   const ekstra = eie > 0 ? eie - KOERIER_TRAPPE[0].sent : 0;
   return KOERIER_TRAPPE.find((t) => n <= t.tot).sent + ekstra + Math.max(0, n - EKSTRA_BO) * EKSTRA_PER_BOEK_SENT;
 }
 
-module.exports = { KOERIER_TRAPPE, drukkoste_sent, boekdeel_sent, skoon_metode, afleweringskoste_sent, koerier_tarief_sent };
+// Al die opsies se bedrae vir die afrekening (null = nie beskikbaar nie).
+function afleweringsopsies_sent(getal_harde_kopieë, tarief_sent) {
+  return {
+    koerier_gauteng: afleweringskoste_sent(getal_harde_kopieë, "koerier", tarief_sent, "Gauteng"),
+    koerier_elders: afleweringskoste_sent(getal_harde_kopieë, "koerier", tarief_sent, ""),
+    pudo: afleweringskoste_sent(getal_harde_kopieë, "pudo", tarief_sent),
+    paxi_stadig: afleweringskoste_sent(getal_harde_kopieë, "paxi_stadig", tarief_sent),
+    paxi_vinnig: afleweringskoste_sent(getal_harde_kopieë, "paxi_vinnig", tarief_sent),
+  };
+}
+
+module.exports = {
+  KOERIER_TRAPPE, METODES, PUNT_METODES, PROVINSIES, METODE_NAME, drukkoste_sent, boekdeel_sent, skoon_metode,
+  afleweringskoste_sent, afleweringsopsies_sent, koerier_tarief_sent,
+};

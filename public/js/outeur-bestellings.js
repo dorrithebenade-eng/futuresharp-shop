@@ -44,6 +44,20 @@ function ob_bou_adres(aflewering) {
     return blok;
   }
 
+  // Pudo-kassie of PAXI by PEP (1 Desember 2026).
+  if (aflewering.punt) {
+    const name = { pudo: "Pudo-kassie", paxi_vinnig: "PAXI by PEP (3-5 werksdae)", paxi_stadig: "PAXI by PEP (7-9 werksdae)" };
+    const kop = document.createElement("strong");
+    kop.textContent = name[aflewering.metode] || "Afhaalpunt";
+    blok.appendChild(kop);
+    blok.appendChild(document.createElement("br"));
+    [aflewering.punt, aflewering.ontvanger, aflewering.punt_selfoon].filter(Boolean).forEach((teks) => {
+      blok.appendChild(document.createTextNode(teks));
+      blok.appendChild(document.createElement("br"));
+    });
+    return blok;
+  }
+
   // Harde kopie as geskenk (November 2026).
   if (aflewering.geskenk) {
     const geskenk = document.createElement("p");

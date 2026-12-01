@@ -26,6 +26,7 @@
 // try/catch, en stuur_epos() gee self { ok, fout } terug in plaas van te gooi.
 
 const { stuur_epos, ontsnap } = require("./_stuur-epos");
+const { METODE_NAME } = require("./_aflewering");
 
 // Die eie domein, nie process.env.URL nie — 'n wildcard-DNS-rekord op
 // futuresharp.co.za laat interne terugroepe by die verkeerde bediener land.
@@ -91,6 +92,8 @@ async function stuur_koper_bevestiging(bestelling) {
         ? "Afhaal in Pretoria &middot; R0,00"
         : bestelling.aflewering && bestelling.aflewering.geskenk
         ? `Aflewering per koerier as geskenk aan ${ontsnap(bestelling.aflewering.ontvanger || "")} &middot; ${rand(bestelling.afleweringskoste_sent || 0)}`
+        : bestelling.aflewering && bestelling.aflewering.punt
+        ? `${ontsnap(METODE_NAME[bestelling.aflewering.metode] || "Aflewering")}: ${ontsnap(bestelling.aflewering.punt)} &middot; ${rand(bestelling.afleweringskoste_sent || 0)}`
         : `Aflewering per koerier &middot; ${rand(bestelling.afleweringskoste_sent || 0)}`
     );
   }
