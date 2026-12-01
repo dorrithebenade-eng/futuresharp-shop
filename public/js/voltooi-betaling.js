@@ -24,12 +24,12 @@ let AFLEWERING_SENT = 0;
 let KOERIER_SENT = 0;
 let KOERIER_VAN_BEDIENER = NaN;
 
-// Dieselfde trappe as _aflewering.js: 1-2 R90, 3-4 R100, 5-7 R120, 8-10 R150,
-// 11-20 R170, 21-45 R200, 46-75 R250, plus R5 per boek bo 75.
+// Dieselfde trappe as _aflewering.js (1 Desember 2026): 1-5 R150, 6-15 R155,
+// 16-30 R220, 31-45 R265, 46-65 R370, plus R6 per boek bo 65.
 function koerier_sent_vir(getal) {
   if (!getal) return 0;
-  const basis = getal <= 2 ? 9000 : getal <= 4 ? 10000 : getal <= 7 ? 12000 : getal <= 10 ? 15000 : getal <= 20 ? 17000 : getal <= 45 ? 20000 : 25000;
-  return basis + Math.max(0, getal - 75) * 500;
+  const basis = getal <= 5 ? 15000 : getal <= 15 ? 15500 : getal <= 30 ? 22000 : getal <= 45 ? 26500 : 37000;
+  return basis + Math.max(0, getal - 65) * 600;
 }
 
 // Geen verstekkeuse nie (November 2026): die koper kies self koerier of
