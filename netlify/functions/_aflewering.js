@@ -50,16 +50,23 @@ function skoon_metode(m) {
   return m === "afhaal" ? "afhaal" : "koerier";
 }
 
-// Die boek se eie koeriertarief (0 = die standaard).
+// Die boek se eie koeriertarief, of die standaard eerste trap as hy geen eie
+// tarief het nie. Die bestelling neem die hoogste: 'n gemengde bestelling met
+// 'n gewone boek in betaal dus nooit minder as die standaard nie.
 function koerier_tarief_sent(produk) {
   const hk = produk && produk.formate && produk.formate.harde_kopie;
-  return Math.max(0, Math.round(Number(hk && hk.koerier_sent) || 0));
+  const eie = Math.max(0, Math.round(Number(hk && hk.koerier_sent) || 0));
+  return eie > 0 ? eie : KOERIER_TRAPPE[0].sent;
 }
 
 function afleweringskoste_sent(getal_harde_kopieë, metode, tarief_sent) {
   const n = Math.max(0, Math.round(Number(getal_harde_kopieë) || 0));
   if (!n || skoon_metode(metode) === "afhaal") return 0;
-  const ekstra = Math.max(0, Math.round(Number(tarief_sent) || 0) - KOERIER_TRAPPE[0].sent);
+  // 'n Eie tarief vervang die eerste trap, ook as dit laer is (bv. R120 vir
+  // "Ek het jou by jou naam geroep", wat op byjounaam.co.za as "tot by jou
+  // deur" gewys word); die volgende trappe skuif ewe veel.
+  const eie = Math.round(Number(tarief_sent) || 0);
+  const ekstra = eie > 0 ? eie - KOERIER_TRAPPE[0].sent : 0;
   return KOERIER_TRAPPE.find((t) => n <= t.tot).sent + ekstra + Math.max(0, n - EKSTRA_BO) * EKSTRA_PER_BOEK_SENT;
 }
 
