@@ -84,15 +84,18 @@ async function aktiewe_veldtog_koepons() {
   return uit;
 }
 
+// Die grootste enkele veldtogafslag op die boek. Die koper tik een
+// veldtogkode in; die register stapel nie verskeie kodes op mekaar nie.
 function winkel_afslag(koepons, slug, boekdeel) {
-  let prys = boekdeel;
+  let beste = 0;
   for (const k of koepons) {
-    if (!Array.isArray(k.produk_slugs) || !k.produk_slugs.includes(slug)) continue;
-    prys = k.afslag_tipe === "vaste_bedrag"
-      ? Math.max(0, prys - k.afslag_waarde)
-      : Math.max(0, prys - Math.round((prys * k.afslag_waarde) / 100));
+    if (!k.produk_slugs.includes(slug)) continue;
+    const af = k.afslag_tipe === "vaste_bedrag"
+      ? Math.min(boekdeel, k.afslag_waarde)
+      : Math.round((boekdeel * k.afslag_waarde) / 100);
+    if (af > beste) beste = af;
   }
-  return boekdeel - prys;
+  return beste;
 }
 
 function formaat_pryse(formaat, gestoor, verstek) {
