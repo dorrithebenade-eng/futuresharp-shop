@@ -76,7 +76,7 @@ async function aktiewe_veldtog_koepons() {
     if (!k || k.aktief === false || k.tipe === "gratis") continue;
     if (k.verval_op && new Date(k.verval_op) <= nou) continue;
     if (!["vaste_bedrag", "persentasie"].includes(k.afslag_tipe)) continue;
-    if (k.soort && k.soort !== "veldtog") continue;
+    if (k.soort !== "veldtog") continue;
     if (k.koper_id_beperking || k.vereis_besit) continue;
     if (!Array.isArray(k.produk_slugs) || !k.produk_slugs.length) continue;
     uit.push(k);
