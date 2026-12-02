@@ -3439,6 +3439,32 @@ const WOORDEBOEK = {
   // Twee soorte, een register. Die toets is of iemand geld UITGEHAAL het:
   // ja, dan is dit 'n uitgawe wat presies terugkom; nee, hy het gewerk.
   wi_titel: { af: "Werk en uitgawes", en: "Work and expenses" },
+
+  // ── Die Boeke-register (faktuurpaneel-boeke.js, Desember 2026) ─────────
+  fb_titel: { af: "Boeke", en: "Books" },
+  fb_eboek: { af: "E-boek", en: "E-book" },
+  fb_harde_kopie: { af: "Harde kopie", en: "Hard copy" },
+  fb_groep_af: { af: "Speel-Slim (Afrikaans)", en: "Speel-Slim (Afrikaans)" },
+  fb_groep_en: { af: "Play-Smart (Engels)", en: "Play-Smart (English)" },
+  fb_volle: { af: "Vol", en: "Full" },
+  fb_faktuurprys: { af: "Faktuurprys", en: "Invoice price" },
+  fb_afslag_almal: { af: "Afslag op elke boek", en: "Discount on every book" },
+  fb_pas_toe: { af: "Pas toe", en: "Apply" },
+  fb_hulp: {
+    af: "Die volle prys kom uit die winkel. Die afslag geld net in die boekhouding. By 'n harde kopie bly die drukkoste heel.",
+    en: "The full price comes from the shop. The discount applies in bookkeeping only. On a hard copy the printing cost stays whole.",
+  },
+  fb_stoor: { af: "Stoor", en: "Save" },
+  fb_stoor_besig: { af: "Word gestoor …", en: "Saving …" },
+  fb_gestoor: { af: "Gestoor", en: "Saved" },
+  fb_stoor_fout: { af: "Kon nie stoor nie. Probeer weer.", en: "Could not save. Try again." },
+  fb_nie_gestoor: { af: "Veranderinge nog nie gestoor nie", en: "Changes not saved yet" },
+  fb_laas_gestoor: { af: "Laas gestoor", en: "Last saved" },
+  fb_nog_nie_gestoor: {
+    af: "Nog nie gestoor nie. Die afslag is die winkel se huidige aanbod.",
+    en: "Not saved yet. The discount is the shop's current offer.",
+  },
+  fb_laai_fout: { af: "Kon nie die boeke laai nie.", en: "Could not load the books." },
   wi_kategorie: { af: "Kategorie", en: "Category" },
   wi_kategorie_hulp: {
     af: "Waaronder hierdie item op die staat val. Die staat pas 'n faktuur se re\u00eblbeskrywing teen hierdie naam.",

@@ -66,7 +66,9 @@ function ki_teken() {
         : ki_t("wi_soort_uitgawe", "Uitgawe");
       return `<option value="${ki_ontsnap(i.naam)}" label="${ki_ontsnap(etiket)}"></option>`;
     })
-    .join("");
+    .join("") + (window.FB_OPSIES_HTML || "");
+  // Die boeke uit die Boeke-register (faktuur-boeke.js) kom agteraan by,
+  // sodat hulle nie verdwyn wanneer hierdie lys herbou word nie.
 }
 
 async function ki_laai() {

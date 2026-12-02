@@ -1,0 +1,152 @@
+// netlify/functions/_boeke-register.js
+//
+// Die Boeke-register in die boekhouding (Desember 2026): die Speel-Slim- en
+// Play-Smart-boeke, Afrikaans en Engels, met die prys waarteen hulle op 'n
+// faktuur gaan.
+//
+// DIE VOLLE PRYS KOM LEWENDIG UIT DIE WINKEL. Verander die winkel se prys,
+// verander die register saam. Wat die boekhouding self besit, is net die
+// AFSLAG per boek en per formaat, en die prys van die volle reeks. Dit word
+// in die "boeke-register"-store gestoor en verander net wanneer personeel dit
+// in die register verander. Die winkel se koepons word nooit aangeraak nie.
+//
+// VERSTEK. Het 'n boek nog geen gestoorde afslag nie, neem die register die
+// winkel se huidige aanbod oor (die koepon in die reekspakket se `aanbod`).
+// Die eerste stoor vries dit; daarna besluit die boekhouding self.
+//
+// DIE FOKUS-REEKS IS DOELBEWUS UIT (besluit 2 Desember 2026).
+//
+// AFSLAG NET OP DIE BOEKDEEL. By 'n harde kopie bly die drukkoste heel,
+// presies soos die winkel dit doen (boekdeel_sent in _aflewering.js).
+
+const { kry_store } = require("./_blob-store");
+const { lees_pakkette } = require("./_reekspakkette");
+const { drukkoste_sent } = require("./_aflewering");
+
+const STORE = "boeke-register";
+const SLEUTEL = "register";
+const PAKKET_IDS = ["speel-slim-reeks", "play-smart-reeks"];
+
+function is_register_boek(slug) {
+  const s = String(slug || "").toLowerCase();
+  return /^(speel-slim|play-smart)/.test(s) && !/fokus|focus/.test(s);
+}
+
+// Volgorde: Grondslag eerste, dan ouderdom, dan Nuwe Baba.
+function volgorde(slug, titel) {
+  const s = String(slug || "").toLowerCase();
+  if (/grondslag|foundation/.test(s)) return 0;
+  if (/baba|baby/.test(s)) return 99;
+  const t = String(titel || "");
+  if (/geboorte tot 1|birth to 1/i.test(t)) return 1;
+  const m = t.match(/(\d)\s*(tot|to)\s*(\d)/i);
+  if (m) return 1 + Number(m[1]);
+  return 50;
+}
+
+async function lees_register() {
+  return (await kry_store(STORE).get(SLEUTEL, { type: "json" })) || { boeke: {}, pakkette: {} };
+}
+
+async function skryf_register(rekord) {
+  await kry_store(STORE).setJSON(SLEUTEL, rekord);
+}
+
+async function lees_produkte() {
+  const store = kry_store("katalogus");
+  const { blobs } = await store.list();
+  const uit = [];
+  for (const { key } of blobs) {
+    if (!is_register_boek(key)) continue;
+    const r = await store.get(key, { type: "json" });
+    if (r && is_register_boek(r.slug)) uit.push(r);
+  }
+  return uit;
+}
+
+// Die winkel se huidige aanbodkoepons, uit die reekspakkette.
+async function aktiewe_aanbod_koepons(pakkette) {
+  const nou = new Date();
+  const kodes = [...new Set(
+    pakkette
+      .filter((p) => p && p.aanbod && p.aanbod.kode && (!p.aanbod.tot || new Date(p.aanbod.tot) > nou))
+      .map((p) => p.aanbod.kode)
+  )];
+  const store = kry_store("koepons");
+  const uit = [];
+  for (const kode of kodes) {
+    const k = await store.get(kode, { type: "json" });
+    if (!k || k.aktief === false) continue;
+    if (k.verval_op && new Date(k.verval_op) <= nou) continue;
+    if (!["vaste_bedrag", "persentasie"].includes(k.afslag_tipe)) continue;
+    uit.push(k);
+  }
+  return uit;
+}
+
+function winkel_afslag(koepons, slug, boekdeel) {
+  let prys = boekdeel;
+  for (const k of koepons) {
+    if (!Array.isArray(k.produk_slugs) || !k.produk_slugs.includes(slug)) continue;
+    prys = k.afslag_tipe === "vaste_bedrag"
+      ? Math.max(0, prys - k.afslag_waarde)
+      : Math.max(0, prys - Math.round((prys * k.afslag_waarde) / 100));
+  }
+  return boekdeel - prys;
+}
+
+function formaat_pryse(formaat, gestoor, verstek) {
+  if (!formaat || !(formaat.prys_sent > 0)) return null;
+  const volle = Math.round(formaat.prys_sent);
+  const druk = drukkoste_sent(formaat);
+  const boekdeel = Math.max(0, volle - druk);
+  const afslag = Math.min(boekdeel, Math.max(0, Math.round(
+    Number.isFinite(gestoor) ? gestoor : verstek(boekdeel)
+  )));
+  return { volle_sent: volle, druk_sent: druk, afslag_sent: afslag, prys_sent: volle - afslag };
+}
+
+async function bou_register() {
+  const [produkte, alle_pakkette, gestoor] = await Promise.all([lees_produkte(), lees_pakkette(), lees_register()]);
+  const koepons = await aktiewe_aanbod_koepons(alle_pakkette);
+  const nou = new Date();
+
+  const boeke = produkte
+    .map((p) => {
+      const g = (gestoor.boeke || {})[p.slug] || {};
+      const f = p.formate || {};
+      return {
+        slug: p.slug,
+        titel: p.titel,
+        taal: p.taal === "en" ? "en" : "af",
+        volgorde: volgorde(p.slug, p.titel),
+        eboek: formaat_pryse(f.eboek, g.eboek_afslag_sent, (bd) => winkel_afslag(koepons, p.slug, bd)),
+        harde_kopie: formaat_pryse(f.harde_kopie, g.hk_afslag_sent, (bd) => winkel_afslag(koepons, p.slug, bd)),
+      };
+    })
+    .filter((b) => b.eboek || b.harde_kopie)
+    .sort((a, b) => (a.taal === b.taal ? 0 : a.taal === "af" ? -1 : 1) || a.volgorde - b.volgorde);
+
+  const pakkette = alle_pakkette
+    .filter((p) => p && PAKKET_IDS.includes(p.id))
+    .map((p) => {
+      const g = (gestoor.pakkette || {})[p.id] || {};
+      const druk = Math.round((p.harde_kopie && p.harde_kopie.druk_sent) || 0);
+      const aanbod_aktief = p.aanbod && p.aanbod.prys_sent > 0 && (!p.aanbod.tot || new Date(p.aanbod.tot) > nou);
+      const verstek_e = aanbod_aktief ? p.aanbod.prys_sent : p.prys_sent;
+      const e_prys = Number.isFinite(g.eboek_prys_sent) ? g.eboek_prys_sent : verstek_e;
+      const hk_prys = Number.isFinite(g.hk_prys_sent) ? g.hk_prys_sent : verstek_e + druk;
+      return {
+        id: p.id,
+        taal: p.id.startsWith("play") ? "en" : "af",
+        naam: p.id.startsWith("play") ? (p.naam_en || p.id) : (p.naam_af || p.id),
+        aantal: (p.slugs || []).length,
+        eboek: { volle_sent: p.prys_sent, prys_sent: e_prys },
+        harde_kopie: { volle_sent: p.prys_sent + druk, druk_sent: druk, prys_sent: hk_prys },
+      };
+    });
+
+  return { boeke, pakkette, gestoor: Boolean(gestoor.bygewerk_op), bygewerk_op: gestoor.bygewerk_op || null };
+}
+
+module.exports = { bou_register, lees_register, skryf_register, is_register_boek, PAKKET_IDS };
