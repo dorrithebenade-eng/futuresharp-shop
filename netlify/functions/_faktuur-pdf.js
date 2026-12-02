@@ -52,7 +52,7 @@
 
 const { PDFDocument, StandardFonts, PDFString, PDFName, rgb } = require("pdf-lib");
 const qrcode = require("../../public/js/qrcode.js");
-const { t_in, t_rand } = require("../../public/js/taal.js");
+const { t_in, t_rand, rekeningtipe_in } = require("../../public/js/taal.js");
 const { datum_dokument } = require("./_fakture");
 const { bou_betaal_url } = require("./_betaal-url");
 
@@ -503,7 +503,7 @@ async function bou_faktuur_pdf(rekord, maatskappy, opsies) {
     bankreels.push(String(m.bank_rekeningnaam || m.naam || "").trim());
     bankreels.push(`${t_in("fd_rekening", taal)}: ${streep(m.bank_rekeningnommer)}`);
     bankreels.push(`${t_in("fd_takkode", taal)}: ${streep(m.bank_takkode)}`);
-    if (String(m.bank_rekeningtipe || "").trim()) bankreels.push(m.bank_rekeningtipe.trim());
+    if (String(m.bank_rekeningtipe || "").trim()) bankreels.push(rekeningtipe_in(m.bank_rekeningtipe, taal));
     bankreels.push(`${t_in("fd_verwysing", taal)}: ${rekord.nommer || ""}`);
 
     const skoon = bankreels.filter((r) => String(r || "").trim());

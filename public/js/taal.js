@@ -2520,6 +2520,13 @@ const WOORDEBOEK = {
   fd_bank_kop: { af: "Bankoorbetaling", en: "Bank transfer" },
   fd_rekening: { af: "Rekening", en: "Account" },
   fd_takkode: { af: "Takkode", en: "Branch code" },
+  // Die rekeningtipe staan in Instellings in Afrikaans. rekeningtipe_in()
+  // vertaal die bekende tipes; 'n onbekende tipe druk soos ingetik.
+  fd_rek_tjek: { af: "Tjekrekening", en: "Cheque account" },
+  fd_rek_spaar: { af: "Spaarrekening", en: "Savings account" },
+  fd_rek_lopend: { af: "Lopende rekening", en: "Current account" },
+  fd_rek_transmissie: { af: "Transmissierekening", en: "Transmission account" },
+  fd_rek_besigheid: { af: "Besigheidsrekening", en: "Business account" },
   fd_verwysing: { af: "Verwysing", en: "Reference" },
   // Die QR se byskrif. Die kode self is 'n URL en verander nooit met taal
   // nie; net hierdie reël skakel saam met die dokument.
@@ -4254,6 +4261,20 @@ if (typeof document !== "undefined") {
 // Node kan die woordeboek laai. t_in(sleutel, taal) is die enigste ding wat
 // die bediener nodig het: hy lees nie 'n platform-taal nie, hy kry die
 // faktuur se eie taal saam.
+// Die bankrekeningtipe in die dokument se taal (Desember 2026).
+function rekeningtipe_in(tipe, taal) {
+  const skoon = String(tipe || "").trim();
+  const sleutels = {
+    tjekrekening: "fd_rek_tjek", "cheque account": "fd_rek_tjek", "tjek": "fd_rek_tjek",
+    spaarrekening: "fd_rek_spaar", "savings account": "fd_rek_spaar",
+    "lopende rekening": "fd_rek_lopend", "current account": "fd_rek_lopend",
+    transmissierekening: "fd_rek_transmissie", "transmission account": "fd_rek_transmissie",
+    besigheidsrekening: "fd_rek_besigheid", "business account": "fd_rek_besigheid",
+  };
+  const sleutel = sleutels[skoon.toLowerCase()];
+  return sleutel ? t_in(sleutel, taal) : skoon;
+}
+
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { WOORDEBOEK, t_in, t_rand };
+  module.exports = { WOORDEBOEK, t_in, t_rand, rekeningtipe_in };
 }

@@ -854,7 +854,7 @@ function teken_bankblok() {
     String(m.bank_rekeningnaam || m.naam || "").trim(),
     `${dt("fd_rekening", "Rekening")}: ${streep(m.bank_rekeningnommer)}`,
     `${dt("fd_takkode", "Takkode")}: ${streep(m.bank_takkode)}`,
-    String(m.bank_rekeningtipe || "").trim(),
+    window.rekeningtipe_in ? window.rekeningtipe_in(m.bank_rekeningtipe, V.taal) : String(m.bank_rekeningtipe || "").trim(),
     `${dt("fd_verwysing", "Verwysing")}: ${V.nommer || dt("fd_stand_konsep", "Konsep")}`,
   ].filter((r) => r);
 
