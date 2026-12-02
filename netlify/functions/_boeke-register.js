@@ -64,21 +64,21 @@ async function lees_produkte() {
   return uit;
 }
 
-// Die winkel se huidige aanbodkoepons, uit die reekspakkette.
-async function aktiewe_aanbod_koepons(pakkette) {
+// Die winkel se huidige veldtogkoepons (soos SPEELSLIM en PLAYSMART): aktief,
+// nie verval nie, vir spesifieke boeke, vir enige koper.
+async function aktiewe_veldtog_koepons() {
   const nou = new Date();
-  const kodes = [...new Set(
-    pakkette
-      .filter((p) => p && p.aanbod && p.aanbod.kode && (!p.aanbod.tot || new Date(p.aanbod.tot) > nou))
-      .map((p) => p.aanbod.kode)
-  )];
   const store = kry_store("koepons");
+  const { blobs } = await store.list();
   const uit = [];
-  for (const kode of kodes) {
-    const k = await store.get(kode, { type: "json" });
-    if (!k || k.aktief === false) continue;
+  for (const { key } of blobs) {
+    const k = await store.get(key, { type: "json" });
+    if (!k || k.aktief === false || k.tipe === "gratis") continue;
     if (k.verval_op && new Date(k.verval_op) <= nou) continue;
     if (!["vaste_bedrag", "persentasie"].includes(k.afslag_tipe)) continue;
+    if (k.soort && k.soort !== "veldtog") continue;
+    if (k.koper_id_beperking || k.vereis_besit) continue;
+    if (!Array.isArray(k.produk_slugs) || !k.produk_slugs.length) continue;
     uit.push(k);
   }
   return uit;
@@ -107,9 +107,10 @@ function formaat_pryse(formaat, gestoor, verstek) {
 }
 
 async function bou_register() {
-  const [produkte, alle_pakkette, gestoor] = await Promise.all([lees_produkte(), lees_pakkette(), lees_register()]);
-  const koepons = await aktiewe_aanbod_koepons(alle_pakkette);
-  const nou = new Date();
+  const [produkte, alle_pakkette, gestoor, koepons] = await Promise.all([
+    lees_produkte(), lees_pakkette(), lees_register(), aktiewe_veldtog_koepons(),
+  ]);
+  const per_slug = new Map(produkte.map((p) => [p.slug, p]));
 
   const boeke = produkte
     .map((p) => {
@@ -131,9 +132,26 @@ async function bou_register() {
     .filter((p) => p && PAKKET_IDS.includes(p.id))
     .map((p) => {
       const g = (gestoor.pakkette || {})[p.id] || {};
-      const druk = Math.round((p.harde_kopie && p.harde_kopie.druk_sent) || 0);
-      const aanbod_aktief = p.aanbod && p.aanbod.prys_sent > 0 && (!p.aanbod.tot || new Date(p.aanbod.tot) > nou);
-      const verstek_e = aanbod_aktief ? p.aanbod.prys_sent : p.prys_sent;
+      // Drukkoste van die hele reeks: die som van elke boek s'n.
+      const druk = (p.slugs || []).reduce((som, slug) => {
+        const pr = per_slug.get(slug);
+        return som + (pr && pr.formate ? drukkoste_sent(pr.formate.harde_kopie) : 0);
+      }, 0);
+      // Die winkel se aanbod op die reeks, soos reekspakkette.js dit bereken:
+      // die koepon op elke boek se deel van die reeksprys.
+      let verstek_e = p.prys_sent;
+      if (p.koepon_toegelaat === true) {
+        const n = (p.slugs || []).length || 1;
+        const basis = Math.floor(p.prys_sent / n);
+        const dele = Array.from({ length: n }, (_, i) => basis + (i < p.prys_sent - basis * n ? 1 : 0));
+        for (const k of koepons) {
+          if (!(p.slugs || []).every((slug) => k.produk_slugs.includes(slug))) continue;
+          const prys = dele.reduce((som, d) => som + (k.afslag_tipe === "vaste_bedrag"
+            ? Math.max(0, d - k.afslag_waarde)
+            : Math.max(0, d - Math.round((d * k.afslag_waarde) / 100))), 0);
+          if (prys < verstek_e) verstek_e = prys;
+        }
+      }
       const e_prys = Number.isFinite(g.eboek_prys_sent) ? g.eboek_prys_sent : verstek_e;
       const hk_prys = Number.isFinite(g.hk_prys_sent) ? g.hk_prys_sent : verstek_e + druk;
       return {
