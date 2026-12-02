@@ -1794,3 +1794,16 @@ body.fv-toe #fv-bo .bo-vee {
 body.fv-toe #fv-bo select.fp-projek-kies { pointer-events: auto; opacity: 1; }
 .fp-projek-stand { margin: 6px 0 0; font-size: 11.5px; color: var(--grys-teks); min-height: 1em; }
 .fp-projek-stand.fout { color: var(--koraal); }
+
+/* DIE BANKBLOK WAS ALTYD SIGBAAR (2 Desember 2026). .dok-betaal stel display,
+   en dit klop die hidden-attribuut: elke faktuur het 'n lee "Bankoorbetaling"-
+   blok gedra, ook een wat deur die betaalskakel betaal word. */
+.dok-betaal[hidden] { display: none !important; }
+
+/* 'N LEË AFDELINGVELD DRUK NIE. Die plekhouer ("Afdeling of groep — bv.
+   Intersenfase ...") is 'n wenk vir wie die faktuur opstel, nie teks vir die
+   klient nie. */
+@media print {
+  .fv-afdeling:has(input:placeholder-shown) { display: none !important; }
+  .fv-afdeling input:placeholder-shown { display: none !important; }
+}
