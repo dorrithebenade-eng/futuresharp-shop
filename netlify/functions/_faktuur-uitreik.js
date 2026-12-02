@@ -276,7 +276,11 @@ async function reik_faktuur_uit(store, sleutel, rekord, wie) {
   // gebeur nie — 'n bedrag wat stilweg krimp, is nie 'n rekord nie.
   const split_rye = gevriesde_rye.filter((r) => r.pad === "split" && r.bedrag_sent > 0);
   const split_totaal_sent = split_rye.reduce((s, r) => s + r.bedrag_sent, 0);
-  if (split_totaal_sent > kry_maks_verdeling_sent(totaal_sent)) {
+  //
+  // NIE BY 'N HANDMATIGE FAKTUUR NIE (2 Desember 2026). Daar is geen Paystack-
+  // transaksie en geen split nie; die uitbetalings word self gedoen. Die
+  // vangnet het hier 'n faktuur gekeer wat niks met Paystack te doen het nie.
+  if (!handmatig && split_totaal_sent > kry_maks_verdeling_sent(totaal_sent)) {
     return {
       statusCode: 409,
       body: "Die verdeling laat te min in die hoofrekening om Paystack se fooi te dek.",
