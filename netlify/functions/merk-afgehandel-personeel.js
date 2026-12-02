@@ -89,6 +89,12 @@ exports.handler = async (event, context) => {
   const deur = `personeel:${String(gebruiker.email || "").trim().toLowerCase()}`;
   const spoornommer = afgehandel && !afhaal ? String(invoer.spoornommer || "").trim().slice(0, 100) : "";
   const nota = afgehandel ? String(invoer.nota || "").trim().slice(0, 300) : "";
+  // Opsioneel (Desember 2026): die koerier se naam en die verwagte aflewering
+  // uit die koerier se kwotasie. Leeg = die pos lei die koerier af uit die
+  // afleweringsmetode en noem geen datum nie.
+  const verskaffer = afgehandel && !afhaal ? String(invoer.verskaffer || "").trim().slice(0, 80) : "";
+  const verwag_van = afgehandel && !afhaal && /^\d{4}-\d{2}-\d{2}$/.test(String(invoer.verwag_van || "")) ? invoer.verwag_van : null;
+  const verwag_tot = afgehandel && !afhaal && /^\d{4}-\d{2}-\d{2}$/.test(String(invoer.verwag_tot || "")) ? invoer.verwag_tot : null;
 
   const vorige = bestelling.versending || {};
 
@@ -109,9 +115,11 @@ exports.handler = async (event, context) => {
       gestuur: afgehandel,
       gestuur_op: datum,
       wyse: afgehandel ? "personeel" : null,
-      verskaffer: "",
+      verskaffer,
       verskaffer_verwysing: "",
       spoornommer,
+      verwag_van,
+      verwag_tot,
       afgehaal: afgehandel && afhaal,
       nota,
       laas_gewysig_op: nou,

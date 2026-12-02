@@ -588,6 +588,9 @@ exports.handler = async (event, context) => {
       aflewering: aflewering || null,
       afleweringskoste_sent: afleweringskoste,
       verdeling: null,
+      // Die koper se taal, net soos by die betaalde tak hieronder. Die
+      // versendingse-pos gaan in hierdie taal uit.
+      taal: invoer.taal === "en" ? "en" : invoer.taal === "af" ? "af" : (bestaande && bestaande.taal) || null,
       split_code: null,
       split_fout: null,
       koepon_toegepas,
