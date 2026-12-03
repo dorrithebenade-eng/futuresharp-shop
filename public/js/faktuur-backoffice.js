@@ -487,7 +487,7 @@ function bo_teken_verdeling(S) {
       // laat sulke rye in elk geval uit — die skerm wys dus wat gevries is.
       const rye = (r.verdeling || [])
         .map((v, ix) => {
-          if (!konsep && !String(v.ontvanger || "").trim() && !(Number(v.waarde) > 0)) return "";
+          if (!konsep && !window.FV_WYSIG_VERDELING && !String(v.ontvanger || "").trim() && !(Number(v.waarde) > 0)) return "";
           const rand =
             v.tipe === "pct"
               ? ((Number(v.waarde) || 0) / 100) * basis

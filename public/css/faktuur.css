@@ -1807,3 +1807,19 @@ body.fv-toe #fv-bo select.fp-projek-kies { pointer-events: auto; opacity: 1; }
   .fv-afdeling:has(input:placeholder-shown) { display: none !important; }
   .fv-afdeling input:placeholder-shown { display: none !important; }
 }
+
+/* WYSIG VERDELING (3 Desember 2026). Op 'n uitgereikte handfaktuur mag net
+   die verdeling oopgaan; die begrote koste bly toe, want wysig-verdeling.js
+   stoor dit nie. Sien faktuur-wysig-verdeling.js. */
+.fwv-blok { margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.fwv-blok .bo-lei { flex-basis: 100%; margin: 0; }
+.fwv-blok .bo-lei.fout { color: #B3261E; }
+body.fv-wysig-verdeling #bt-lys input,
+body.fv-wysig-verdeling #bt-lys select,
+body.fv-wysig-verdeling #bt-lys textarea,
+body.fv-wysig-verdeling #bt-lys button,
+body.fv-wysig-verdeling #bt-voeg,
+body.fv-wysig-verdeling #f-handmatig {
+  pointer-events: none;
+  opacity: .72;
+}

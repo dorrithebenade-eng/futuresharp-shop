@@ -3449,6 +3449,18 @@ const WOORDEBOEK = {
 
   // ── Die Boeke-register (faktuurpaneel-boeke.js, Desember 2026) ─────────
   fb_titel: { af: "Boeke", en: "Books" },
+
+  // ── Wysig verdeling op 'n handfaktuur (faktuur-wysig-verdeling.js) ──────
+  fwv_wysig: { af: "Wysig verdeling", en: "Edit split" },
+  fwv_stoor: { af: "Stoor verdeling", en: "Save split" },
+  fwv_kanselleer: { af: "Kanselleer", en: "Cancel" },
+  fwv_lei: {
+    af: "Hierdie faktuur word met die hand betaal en is nog nie betaal nie. Die verdeling kan nog verander. Die kliënt sien dit nie en kry geen e-pos nie.",
+    en: "This invoice is paid by hand and has not been paid yet. The split can still change. The client does not see it and gets no email.",
+  },
+  fwv_besig: { af: "Word gestoor …", en: "Saving …" },
+  fwv_gestoor: { af: "Verdeling gestoor", en: "Split saved" },
+  fwv_fout: { af: "Kon nie stoor nie.", en: "Could not save." },
   fb_eboek: { af: "E-boek", en: "E-book" },
   fb_harde_kopie: { af: "Harde kopie", en: "Hard copy" },
   fb_groep_af: { af: "Speel-Slim (Afrikaans)", en: "Speel-Slim (Afrikaans)" },
