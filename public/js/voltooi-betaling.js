@@ -527,7 +527,9 @@ async function verwyder_koepon(kode, items, oorspronklike_totaal, toegangs_token
   }
 }
 
-async function hanteer_koepon_toepas(items, oorspronklike_totaal, toegangs_token) {
+// stil: 'n kode wat vanself uit bewaring kom en nie op hierdie mandjie van
+// toepassing is nie, wys geen foutboodskap nie; die invoerveld word leeg gemaak.
+async function hanteer_koepon_toepas(items, oorspronklike_totaal, toegangs_token, stil) {
   const invoer = document.getElementById("vb-koepon-invoer");
   const knoppie = document.getElementById("vb-koepon-toepas");
   const kode = invoer.value.trim().toUpperCase();
@@ -548,7 +550,8 @@ async function hanteer_koepon_toepas(items, oorspronklike_totaal, toegangs_token
     wys_toegepaste_koepons(data, items, oorspronklike_totaal, toegangs_token);
   } catch (fout) {
     console.error("Kon nie koepon toepas nie:", fout);
-    wys_koepon_nota(fout.message || t("koepon_ongeldig"), true);
+    if (stil) invoer.value = "";
+    else wys_koepon_nota(fout.message || t("koepon_ongeldig"), true);
   } finally {
     knoppie.disabled = false;
     knoppie.textContent = oorspronklike_knoppie_teks;
@@ -712,11 +715,20 @@ async function laai_vb() {
   // die koper nie die kode self hoef in te tik nie.
   // Ook uit localStorage: koop.js bewaar 'n kode van 'n boek se webblad, sodat
   // dit ná aanmelding steeds hier is (hoogstens twee dae oud).
+  // Desember 2026: die bewaarde kode bly staan tot die bestelling werklik
+  // betaal is (dankie-stand.js vee dit dan uit) of tot dit twee dae oud is.
+  // Voorheen is dit uitgevee die eerste keer wat hierdie bladsy oopgemaak het;
+  // 'n koper wat terug is na die mandjie en weer kom, het dan die afslag verloor.
   let url_koepon_kode = new URLSearchParams(window.location.search).get("koepon");
+  let uit_bewaring = false;
   try {
     const bewaar = JSON.parse(localStorage.getItem("future_shop_koepon") || "null");
-    if (!url_koepon_kode && bewaar && bewaar.kode && Date.now() - (bewaar.op || 0) < 2 * 86400000) url_koepon_kode = bewaar.kode;
-    localStorage.removeItem("future_shop_koepon");
+    const vars = bewaar && bewaar.kode && Date.now() - (bewaar.op || 0) < 2 * 86400000;
+    if (!vars) localStorage.removeItem("future_shop_koepon");
+    if (!url_koepon_kode && vars) {
+      url_koepon_kode = bewaar.kode;
+      uit_bewaring = true;
+    }
   } catch (_) {
     /* geen bewaarde kode nie */
   }
@@ -724,7 +736,7 @@ async function laai_vb() {
     const koepon_invoer = document.getElementById("vb-koepon-invoer");
     if (koepon_invoer) {
       koepon_invoer.value = url_koepon_kode.trim().toUpperCase();
-      hanteer_koepon_toepas(items, totaal, sessie.access_token);
+      hanteer_koepon_toepas(items, totaal, sessie.access_token, uit_bewaring);
     }
   }
 

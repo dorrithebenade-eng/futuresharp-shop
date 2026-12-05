@@ -59,6 +59,8 @@ function ds_lees_mandjie() {
 function ds_maak_leeg() {
   localStorage.removeItem(DS_MANDJIE_SLEUTEL);
   sessionStorage.removeItem(DS_BESTELNOMMER_SLEUTEL);
+  // Die webblad se koeponkode (koop.js) is nou gebruik.
+  localStorage.removeItem("future_shop_koepon");
   // Die teller in die kop lees uit localStorage en word nie vanself herteken
   // nie — sonder hierdie oproep bly "3" langs 'n leë mandjie staan.
   if (typeof wys_mandjie_teller === "function") wys_mandjie_teller();
