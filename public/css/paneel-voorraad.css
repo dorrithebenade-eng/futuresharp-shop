@@ -83,3 +83,7 @@
   .vr-opsomming { grid-template-columns: 1fr 1fr; }
   .vr-opsomming b { font-size: 21px; }
 }
+
+/* Die keuselys, datum- en teksveld kry dieselfde hoogte, sodat hul etikette
+   in een lyn staan. */
+.vr-vorm-velde .veld-invoer { height: 44px; box-sizing: border-box; margin: 0; }
