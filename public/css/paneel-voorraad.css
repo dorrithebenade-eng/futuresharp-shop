@@ -117,3 +117,31 @@
   .vr-tabel tr.vr-groep td, .vr-tabel tr.vr-geskiedenis-ry td, .vr-invoer-tabel tr.vr-groep td { display: block; padding: 8px 10px; }
   .vr-tabel input.veld-invoer, .vr-invoer-tabel input.veld-invoer { margin: 0; }
 }
+
+/* ---------- Kleur per ry ---------- */
+
+/* Koraal: bestellings sonder genoeg voorraad. Teal: bestellings, voorraad dek
+   dit. Goud: voorraad, geen bestellings nie. 'n Strook links en 'n ligte tint. */
+.vr-tabel tr.vr-stand-kort td { background: #FDECE7; }
+.vr-tabel tr.vr-stand-gedek td { background: #E8F4F1; }
+.vr-tabel tr.vr-stand-voorraad td { background: #FDF5DF; }
+.vr-tabel tr.vr-stand-kort td:first-child { box-shadow: inset 4px 0 0 var(--koraal); }
+.vr-tabel tr.vr-stand-gedek td:first-child { box-shadow: inset 4px 0 0 var(--teal); }
+.vr-tabel tr.vr-stand-voorraad td:first-child { box-shadow: inset 4px 0 0 var(--amber, #F1BD43); }
+
+.vr-sleutel { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin: 4px 0 6px; font-size: 12.5px; color: var(--grys-teks); }
+.vr-sleutel li { display: flex; align-items: center; gap: 6px; }
+.vr-sleutel-kol { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.vr-sleutel-kol.vr-stand-kort { background: #FDECE7; box-shadow: inset 4px 0 0 var(--koraal); }
+.vr-sleutel-kol.vr-stand-gedek { background: #E8F4F1; box-shadow: inset 4px 0 0 var(--teal); }
+.vr-sleutel-kol.vr-stand-voorraad { background: #FDF5DF; box-shadow: inset 4px 0 0 var(--amber, #F1BD43); }
+.vr-tabel td.vr-titel { padding-left: 16px; }
+
+@media (max-width: 640px) {
+  .vr-tabel tr.vr-stand-kort, .vr-tabel tr.vr-stand-gedek, .vr-tabel tr.vr-stand-voorraad { padding: 12px 12px 12px 16px; border-radius: 8px; margin-bottom: 8px; border-bottom: 0; }
+  .vr-tabel tr.vr-stand-kort { background: #FDECE7; box-shadow: inset 4px 0 0 var(--koraal); }
+  .vr-tabel tr.vr-stand-gedek { background: #E8F4F1; box-shadow: inset 4px 0 0 var(--teal); }
+  .vr-tabel tr.vr-stand-voorraad { background: #FDF5DF; box-shadow: inset 4px 0 0 var(--amber, #F1BD43); }
+  .vr-tabel tr[class*="vr-stand"] td, .vr-tabel tr[class*="vr-stand"] td:first-child { background: none; box-shadow: none; }
+  .vr-tabel td.vr-titel { padding-left: 0; }
+}

@@ -72,6 +72,11 @@
         <button type="button" class="terug-skakel vr-bestellys-knoppie" id="vr-bestellys-knoppie">Herbestellys</button>
       </div>
       <div id="vr-opsomming" class="vr-opsomming"></div>
+      <ul class="vr-sleutel">
+        <li><span class="vr-sleutel-kol vr-stand-kort"></span>Bestellings, nie genoeg voorraad nie</li>
+        <li><span class="vr-sleutel-kol vr-stand-gedek"></span>Bestellings, voorraad dek dit</li>
+        <li><span class="vr-sleutel-kol vr-stand-voorraad"></span>Voorraad, geen bestellings nie</li>
+      </ul>
       <p id="vr-status" class="vr-status" role="status"></p>
 
       <div id="vr-bestellys" class="vr-paneel" hidden>
@@ -222,8 +227,14 @@
     const oop = OOP_GESKIEDENIS.has(r.sleutel);
     const reservasies = r.reservasies.map((x) => `${x.bestelnommer} (${x.aantal})`).join(", ");
     const onbetaal = r.onbetaal_lys.map((x) => `${x.bestelnommer} (${x.aantal})`).join(", ");
+    // Kleur van die ry: koraal = bestellings sonder genoeg voorraad; teal =
+    // bestellings, voorraad dek dit; goud = voorraad sonder bestellings.
+    const op_hande = r.op_rak || 0;
+    const stand = r.gereserveer > 0
+      ? (op_hande >= r.gereserveer ? "vr-stand-gedek" : "vr-stand-kort")
+      : (op_hande > 0 ? "vr-stand-voorraad" : "");
     return `
-      <tr class="${r.aktief ? "" : "vr-onaktief"}">
+      <tr class="${stand} ${r.aktief ? "" : "vr-onaktief"}">
         <td class="vr-titel">
           <span class="vr-titel-naam">${e(r.titel)}</span>
           ${r.item_naam ? `<span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}
