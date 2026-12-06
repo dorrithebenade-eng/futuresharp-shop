@@ -73,7 +73,7 @@
           uitnodigings: "Uitnodigings wat uitgestuur is",
           vennote: "Die vennote en direkteure",
           "verdeling-rekenaar": "Bereken hoe inkomste verdeel word",
-          voorraad: "Harde kopieë op die rak en wat by die drukker bestel moet word",
+          voorraad: "Voorraadvlakke van harde kopieë en herbestellings",
           waarskuwings: "Stelselwaarskuwings wat aandag nodig het",
         },
       },

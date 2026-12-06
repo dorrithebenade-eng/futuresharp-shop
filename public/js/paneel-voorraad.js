@@ -35,8 +35,8 @@
     return n == null ? "–" : String(n);
   }
 
-  const SOORT_NAAM = { ontvang: "Ontvang van drukker", telling: "Telling", aanpassing: "Aanpassing" };
-  const GROEP_NAAM = (e) => e.reeks ? e.reeks.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Ander boeke";
+  const SOORT_NAAM = { ontvang: "Voorraadontvangs", telling: "Voorraadopname", aanpassing: "Voorraadaanpassing" };
+  const GROEP_NAAM = (e) => e.reeks ? e.reeks.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Ander titels";
 
   function bou_skelet() {
     const afd = document.querySelector(`[data-afdeling-inhoud="${AFDELING}"]`);
@@ -45,13 +45,13 @@
     afd.innerHTML = `
       <div class="paneel-afdeling-kop">
         <h2 class="paneel-afdeling-titel">Voorraad</h2>
-        <button type="button" id="vr-bestellys-knoppie" class="kaart-aksie">Maak bestellys vir die drukker</button>
+        <button type="button" id="vr-bestellys-knoppie" class="kaart-aksie">Herbestellys</button>
       </div>
-      <p class="paneel-hulp-teks">Op die rak: die laaste telling, plus wat ontvang is, min wat ná die telling as afgehandel gemerk is. Uitgehou: betaalde bestellings wat nog nie afgehandel is nie. Bestel: uitgehou plus die minimum, min wat op die rak is. Onbetaal tel nie mee nie.</p>
+      <p class="paneel-hulp-teks">Voorraad op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname). Gereserveer = betaalde bestellings, nog nie uitgereik nie. Herbestel = gereserveer + herbestelvlak − voorraad op hande. Onbetaalde bestellings word nie gereserveer nie.</p>
       <div id="vr-opsomming" class="vr-opsomming"></div>
 
       <div id="vr-bestellys" class="vr-bestellys" hidden>
-        <label class="veld-etiket" for="vr-bestellys-teks">Bestellys</label>
+        <label class="veld-etiket" for="vr-bestellys-teks">Herbestellys</label>
         <textarea id="vr-bestellys-teks" class="veld-invoer" rows="10" readonly></textarea>
         <div class="vr-knoppies">
           <button type="button" id="vr-bestellys-kopieer" class="kaart-aksie">Kopieer</button>
@@ -61,11 +61,11 @@
 
       <form id="vr-vorm" class="vr-vorm" autocomplete="off">
         <div class="vr-vorm-velde">
-          <label class="vr-veld"><span>Inskrywing</span>
+          <label class="vr-veld"><span>Transaksie</span>
             <select id="vr-soort" class="veld-invoer">
-              <option value="ontvang">Ontvang van drukker</option>
-              <option value="telling">Telling (getal op die rak)</option>
-              <option value="aanpassing">Aanpassing (+ of −)</option>
+              <option value="ontvang">Voorraadontvangs</option>
+              <option value="telling">Voorraadopname</option>
+              <option value="aanpassing">Voorraadaanpassing (+ / −)</option>
             </select>
           </label>
           <label class="vr-veld"><span>Datum</span><input type="date" id="vr-datum" class="veld-invoer"></label>
@@ -77,19 +77,19 @@
           <table class="vr-tabel">
             <thead><tr>
               <th>Titel (harde kopie)</th>
-              <th class="vr-r">Op die rak</th>
-              <th class="vr-r">Uitgehou</th>
+              <th class="vr-r">Op hande</th>
+              <th class="vr-r">Gereserveer</th>
               <th class="vr-r">Beskikbaar</th>
               <th class="vr-r">Onbetaal</th>
-              <th class="vr-r">Minimum</th>
-              <th class="vr-r">Bestel</th>
+              <th class="vr-r">Herbestelvlak</th>
+              <th class="vr-r">Herbestel</th>
               <th class="vr-r" id="vr-invoer-kop">Ontvang</th>
             </tr></thead>
             <tbody id="vr-lyf"><tr><td colspan="8" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
           </table>
         </div>
         <div class="vr-knoppies">
-          <button type="submit" id="vr-stoor" class="kaart-aksie">Stoor inskrywing</button>
+          <button type="submit" id="vr-stoor" class="kaart-aksie">Boek transaksie</button>
           <span id="vr-status" class="vr-status" role="status"></span>
         </div>
       </form>`;
@@ -115,13 +115,13 @@
 
   function werk_vorm_by() {
     const soort = $("#vr-soort").value;
-    const etiket = { ontvang: "Ontvang", telling: "Getel", aanpassing: "+ / −" }[soort];
+    const etiket = { ontvang: "Ontvang", telling: "Getel", aanpassing: "Aanpassing" }[soort];
     $("#vr-invoer-kop").textContent = etiket;
     document.querySelectorAll(".vr-invoer-sel").forEach((td) => (td.dataset.l = etiket));
     $("#vr-vorm-hulp").textContent = {
-      ontvang: "Tik die getal per titel in soos op die drukker se faktuur. Die rak gaan soveel op.",
-      telling: "Tik die getal in wat nou fisies op die rak is. Dit word die nuwe beginpunt; afleweringe daarna word afgetrek.",
-      aanpassing: "Tik 'n getal met + of − in, bv. −1 vir 'n beskadigde boek of 'n proefboek wat weggegee is.",
+      ontvang: "Hoeveelheid per titel volgens die drukker se faktuur.",
+      telling: "Getelde hoeveelheid per titel. Die opname vervang die vorige saldo.",
+      aanpassing: "Positief of negatief, bv. −1 vir beskadigde of afgeskryfde voorraad.",
     }[soort];
     $("#vr-faktuur").disabled = soort !== "ontvang";
     document.querySelectorAll(".vr-invoer").forEach((i) => {
@@ -141,16 +141,16 @@
           ${r.item_naam ? `<span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}
           <span class="vr-titel-onder">
             ${r.aktief ? "" : `<span class="vr-merk">onaktief</span>`}
-            <button type="button" class="vr-geskiedenis-knoppie terug-skakel" data-sleutel="${e(r.sleutel)}">${geskiedenis_oop ? "Versteek geskiedenis" : "Geskiedenis"}</button>
+            <button type="button" class="vr-geskiedenis-knoppie terug-skakel" data-sleutel="${e(r.sleutel)}">${geskiedenis_oop ? "Versteek" : "Transaksies"}</button>
           </span>
         </td>
-        <td class="vr-r" data-l="Op die rak">${r.getel ? getal(r.op_rak) : `<span class="vr-grys">nie getel</span>`}</td>
-        <td class="vr-r" data-l="Uitgehou" title="${reservasies}">${r.gereserveer}</td>
+        <td class="vr-r" data-l="Op hande">${r.getel ? getal(r.op_rak) : `<span class="vr-grys">geen opname</span>`}</td>
+        <td class="vr-r" data-l="Gereserveer" title="${reservasies}">${r.gereserveer}</td>
         <td class="vr-r ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${getal(r.beskikbaar)}</td>
         <td class="vr-r vr-grys" data-l="Onbetaal" title="${onbetaal}">${r.onbetaal || "0"}</td>
-        <td class="vr-r" data-l="Minimum"><input type="number" class="veld-invoer vr-minimum" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" data-sleutel="${e(r.sleutel)}" aria-label="Minimum vir ${e(r.naam)}"></td>
-        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Bestel">${r.bestel}</td>
-        <td class="vr-r vr-invoer-sel" data-l="${e({ ontvang: "Ontvang", telling: "Getel", aanpassing: "+ / −" }[($("#vr-soort") || {}).value] || "Ontvang")}"><input type="number" class="veld-invoer vr-invoer" step="1" inputmode="numeric" data-sleutel="${e(r.sleutel)}" aria-label="Getal vir ${e(r.naam)}"></td>
+        <td class="vr-r" data-l="Herbestelvlak"><input type="number" class="veld-invoer vr-minimum" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" data-sleutel="${e(r.sleutel)}" aria-label="Herbestelvlak vir ${e(r.naam)}"></td>
+        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Herbestel">${r.bestel}</td>
+        <td class="vr-r vr-invoer-sel" data-l="${e({ ontvang: "Ontvang", telling: "Getel", aanpassing: "Aanpassing" }[($("#vr-soort") || {}).value] || "Ontvang")}"><input type="number" class="veld-invoer vr-invoer" step="1" inputmode="numeric" data-sleutel="${e(r.sleutel)}" aria-label="Getal vir ${e(r.naam)}"></td>
       </tr>
       ${geskiedenis_oop ? bou_geskiedenis(r) : ""}`;
   }
@@ -162,11 +162,11 @@
         teks: `${datum_vertoon(b.datum)} · ${SOORT_NAAM[b.soort] || b.soort}: ${b.soort === "telling" ? "" : b.aantal > 0 ? "+" : ""}${b.aantal}${b.faktuur ? ` · faktuur ${e(b.faktuur)}` : ""}${b.nota ? ` · ${e(b.nota)}` : ""}`,
         skrap: `<button type="button" class="terug-skakel vr-skrap" data-sleutel="${e(r.sleutel)}" data-id="${e(b.id)}">Skrap</button>`,
       })),
-      ...r.gelewer.map((g) => ({ op: g.op, teks: `${datum_vertoon(g.op)} · Afgehandel ${e(g.bestelnommer)}: −${g.aantal}`, skrap: "" })),
+      ...r.gelewer.map((g) => ({ op: g.op, teks: `${datum_vertoon(g.op)} · Uitgereik ${e(g.bestelnommer)}: −${g.aantal}`, skrap: "" })),
     ].sort((a, b) => String(b.op).localeCompare(String(a.op)));
     const inhoud = lyne.length
       ? `<ul class="vr-geskiedenis">${lyne.map((l) => `<li>${l.teks} ${l.skrap}</li>`).join("")}</ul>`
-      : `<p class="vr-grys">Nog geen inskrywings nie.</p>`;
+      : `<p class="vr-grys">Geen transaksies nie.</p>`;
     return `<tr class="vr-geskiedenis-ry"><td colspan="8">${inhoud}</td></tr>`;
   }
 
@@ -202,11 +202,11 @@
     const kort_titels = EENHEDE.filter((r) => r.bestel > 0).length;
     const nie_getel = EENHEDE.filter((r) => !r.getel && r.aktief).length;
     $("#vr-opsomming").innerHTML = `
-      <div><b>${som((r) => r.op_rak)}</b><span>boeke op die rak</span></div>
-      <div><b>${som((r) => r.gereserveer)}</b><span>uitgehou vir betaalde bestellings</span></div>
-      <div><b class="${kort_titels ? "vr-kort" : ""}">${kort_titels}</b><span>titels om te bestel</span></div>
-      <div><b>${som((r) => r.onbetaal)}</b><span>in onbetaalde bestellings</span></div>
-      ${nie_getel ? `<div><b>${nie_getel}</b><span>titels nog nie getel nie</span></div>` : ""}`;
+      <div><b>${som((r) => r.op_rak)}</b><span>eenhede op hande</span></div>
+      <div><b>${som((r) => r.gereserveer)}</b><span>eenhede gereserveer</span></div>
+      <div><b class="${kort_titels ? "vr-kort" : ""}">${kort_titels}</b><span>titels te herbestel</span></div>
+      <div><b>${som((r) => r.onbetaal)}</b><span>eenhede in onbetaalde bestellings</span></div>
+      ${nie_getel ? `<div><b>${nie_getel}</b><span>titels sonder voorraadopname</span></div>` : ""}`;
   }
 
   async function laai() {
@@ -242,7 +242,7 @@
       .filter((i) => i.value.trim() !== "")
       .map((i) => ({ sleutel: i.dataset.sleutel, aantal: Number(i.value) }));
     if (!rye.length) {
-      status.textContent = "Tik eers 'n getal by minstens een titel in.";
+      status.textContent = "Geen hoeveelhede ingetik nie.";
       return;
     }
     const knoppie = $("#vr-stoor");
@@ -260,7 +260,7 @@
       $("#vr-faktuur").value = "";
       $("#vr-nota").value = "";
       document.querySelectorAll(".vr-invoer").forEach((i) => (i.value = ""));
-      status.textContent = `${SOORT_NAAM[soort]} gestoor vir ${rye.length} ${rye.length === 1 ? "titel" : "titels"}.`;
+      status.textContent = `${SOORT_NAAM[soort]} geboek: ${rye.length} ${rye.length === 1 ? "titel" : "titels"}.`;
       await laai();
     } catch (fout) {
       status.textContent = "Kon nie stoor nie: " + (fout.message || fout);
@@ -280,10 +280,10 @@
         r.minimum = Math.max(0, Math.round(Number(inv.value || 0)));
         r.bestel = Math.max(0, r.gereserveer + r.minimum - (r.op_rak || 0));
       }
-      status.textContent = "Minimum gestoor.";
+      status.textContent = "Herbestelvlak gestoor.";
       teken();
     } catch (fout) {
-      status.textContent = "Kon nie die minimum stoor nie: " + (fout.message || fout);
+      status.textContent = "Kon nie die herbestelvlak stoor nie: " + (fout.message || fout);
     }
   }
 
@@ -316,8 +316,8 @@
   function wys_bestellys() {
     const rye = EENHEDE.filter((r) => r.bestel > 0);
     const teks = rye.length
-      ? [`Bestelling vir die drukker, ${datum_vertoon(vandag())}`, "", ...rye.map((r) => `${r.naam}: ${r.bestel}`)].join("\n")
-      : "Niks hoef nou bestel te word nie.";
+      ? [`Herbestelling, ${datum_vertoon(vandag())}`, "", ...rye.map((r) => `${r.naam}: ${r.bestel}`)].join("\n")
+      : "Geen titels onder die herbestelvlak nie.";
     $("#vr-bestellys-teks").value = teks;
     $("#vr-bestellys-kopieer").textContent = "Kopieer";
     $("#vr-bestellys").hidden = false;
