@@ -115,7 +115,9 @@
 
   function werk_vorm_by() {
     const soort = $("#vr-soort").value;
-    $("#vr-invoer-kop").textContent = { ontvang: "Ontvang", telling: "Getel", aanpassing: "+ / −" }[soort];
+    const etiket = { ontvang: "Ontvang", telling: "Getel", aanpassing: "+ / −" }[soort];
+    $("#vr-invoer-kop").textContent = etiket;
+    document.querySelectorAll(".vr-invoer-sel").forEach((td) => (td.dataset.l = etiket));
     $("#vr-vorm-hulp").textContent = {
       ontvang: "Tik die getal per titel in soos op die drukker se faktuur. Die rak gaan soveel op.",
       telling: "Tik die getal in wat nou fisies op die rak is. Dit word die nuwe beginpunt; afleweringe daarna word afgetrek.",
@@ -135,17 +137,20 @@
     return `
       <tr class="${r.aktief ? "" : "vr-onaktief"}">
         <td class="vr-titel">
-          <span>${e(r.naam)}</span>
-          ${r.aktief ? "" : `<span class="vr-merk">onaktief</span>`}
-          <button type="button" class="vr-geskiedenis-knoppie terug-skakel" data-sleutel="${e(r.sleutel)}">${geskiedenis_oop ? "Versteek" : "Geskiedenis"}</button>
+          <span class="vr-titel-naam">${e(r.titel)}</span>
+          ${r.item_naam ? `<span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}
+          <span class="vr-titel-onder">
+            ${r.aktief ? "" : `<span class="vr-merk">onaktief</span>`}
+            <button type="button" class="vr-geskiedenis-knoppie terug-skakel" data-sleutel="${e(r.sleutel)}">${geskiedenis_oop ? "Versteek geskiedenis" : "Geskiedenis"}</button>
+          </span>
         </td>
-        <td class="vr-r">${r.getel ? getal(r.op_rak) : `<span class="vr-grys">nie getel</span>`}</td>
-        <td class="vr-r" title="${reservasies}">${r.gereserveer}</td>
-        <td class="vr-r ${kort ? "vr-kort" : ""}">${getal(r.beskikbaar)}</td>
-        <td class="vr-r vr-grys" title="${onbetaal}">${r.onbetaal || ""}</td>
-        <td class="vr-r"><input type="number" class="veld-invoer vr-minimum" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" data-sleutel="${e(r.sleutel)}" aria-label="Minimum vir ${e(r.naam)}"></td>
-        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}">${r.bestel}</td>
-        <td class="vr-r"><input type="number" class="veld-invoer vr-invoer" step="1" inputmode="numeric" data-sleutel="${e(r.sleutel)}" aria-label="Getal vir ${e(r.naam)}"></td>
+        <td class="vr-r" data-l="Op die rak">${r.getel ? getal(r.op_rak) : `<span class="vr-grys">nie getel</span>`}</td>
+        <td class="vr-r" data-l="Uitgehou" title="${reservasies}">${r.gereserveer}</td>
+        <td class="vr-r ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${getal(r.beskikbaar)}</td>
+        <td class="vr-r vr-grys" data-l="Onbetaal" title="${onbetaal}">${r.onbetaal || "0"}</td>
+        <td class="vr-r" data-l="Minimum"><input type="number" class="veld-invoer vr-minimum" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" data-sleutel="${e(r.sleutel)}" aria-label="Minimum vir ${e(r.naam)}"></td>
+        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Bestel">${r.bestel}</td>
+        <td class="vr-r vr-invoer-sel" data-l="${e({ ontvang: "Ontvang", telling: "Getel", aanpassing: "+ / −" }[($("#vr-soort") || {}).value] || "Ontvang")}"><input type="number" class="veld-invoer vr-invoer" step="1" inputmode="numeric" data-sleutel="${e(r.sleutel)}" aria-label="Getal vir ${e(r.naam)}"></td>
       </tr>
       ${geskiedenis_oop ? bou_geskiedenis(r) : ""}`;
   }

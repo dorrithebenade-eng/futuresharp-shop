@@ -90,7 +90,7 @@
       item_rye.push(`<tr><td>${e(aflewering_teks(b))}</td><td class="bk-r">${rand(aflewering)}</td><td class="bk-r">–</td><td class="bk-r">–</td><td class="bk-r">–</td></tr>`);
     }
     const tabel_a = `
-      <table class="bk-tabel">
+      <table class="bk-tabel bk-breed">
         <thead><tr><th>Item</th><th class="bk-r">Lysprys</th><th class="bk-r">Afslag</th><th class="bk-r">Drukkoste</th><th class="bk-r">Boekdeel</th></tr></thead>
         <tbody>${item_rye.join("")}</tbody>
         <tfoot><tr><td>Totaal</td><td class="bk-r">${rand(s_lys + aflewering)}</td><td class="bk-r">${s_afslag ? rand(s_afslag) : "–"}</td><td class="bk-r">${rand(s_druk)}</td><td class="bk-r">${rand(s_deel)}</td></tr></tfoot>

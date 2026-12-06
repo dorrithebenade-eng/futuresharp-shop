@@ -19,6 +19,8 @@
 .bk-binne h4 { font-family: var(--font-opskrif); font-size: 14px; margin: 4px 0 6px; }
 .bk-rol { overflow-x: auto; }
 .bk-tabel { width: 100%; border-collapse: collapse; background: var(--wit); border-radius: 8px; }
+/* Die prys-tabel het vyf kolomme; op 'n foon skuif net hy binne sy raam. */
+.bk-tabel.bk-breed { min-width: 520px; }
 .bk-tabel th, .bk-tabel td { padding: 6px 8px; border-bottom: 1px solid #EDEBE6; font-size: 13.5px; vertical-align: top; }
 .bk-tabel th { text-align: left; font-size: 12px; color: var(--grys-teks); font-weight: 600; }
 .bk-tabel tfoot td { font-weight: 600; border-top: 2px solid var(--swart); border-bottom: 0; }

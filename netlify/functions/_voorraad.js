@@ -65,11 +65,18 @@ function hk_van(produk) {
   return (produk && produk.formate && produk.formate.harde_kopie) || null;
 }
 
-function het_harde_kopie(produk) {
+// Net boeke wat Future Sharp self in voorraad hou: Dorrithé en Ignatius se
+// boeke, alleen of saam. Hulle is die enigste harde kopieë met drukkoste in
+// die katalogus ("Net by eie voorraad ... Laat leeg by ander outeurs se
+// boeke"), op die boek self of op een van sy opsies. Ander outeurs reël hul
+// eie druk en aflewering en verskyn dus nie in die voorraad nie.
+function is_eie_voorraad(produk) {
   const hk = hk_van(produk);
   if (!hk) return false;
-  if (Array.isArray(hk.opsies) && hk.opsies.length) return true;
-  return Math.round(Number(hk.prys_sent) || 0) > 0;
+  if (Array.isArray(hk.opsies) && hk.opsies.length) {
+    return hk.opsies.some((o) => Math.round(Number(o.drukkoste_sent) || 0) > 0);
+  }
+  return Math.round(Number(hk.prys_sent) || 0) > 0 && Math.round(Number(hk.drukkoste_sent) || 0) > 0;
 }
 
 // Die eenhede van een produk: [{ sleutel, naam, item_id|null }]
@@ -134,7 +141,7 @@ async function bereken_voorraad() {
   // Die eenhede uit die katalogus.
   const eenhede = {};
   for (const p of produkte) {
-    if (!het_harde_kopie(p)) continue;
+    if (!is_eie_voorraad(p)) continue;
     for (const e of eenhede_van_produk(p, item_name)) {
       eenhede[e.sleutel] = {
         sleutel: e.sleutel,
@@ -153,6 +160,8 @@ async function bereken_voorraad() {
   }
   const kry_eenheid = (sleutel) => {
     if (!eenhede[sleutel]) {
+      // 'n Bestelling vir 'n boek wat nie eie voorraad is nie (ander outeur).
+      if (!is_eie_voorraad(produkte_per_slug[sleutel.split("~")[0]])) return null;
       const [slug, item_id] = sleutel.split("~");
       const p = produkte_per_slug[slug];
       eenhede[sleutel] = {
@@ -177,6 +186,7 @@ async function bereken_voorraad() {
     const op = afgehandel_op(b);
     for (const [sleutel, aantal] of Object.entries(per_eenheid)) {
       const e = kry_eenheid(sleutel);
+      if (!e) continue;
       if (b.status === "Nuut" && op) e.gelewer_lys.push({ bestelnommer: b.bestelnommer, aantal, op });
       else if (b.status === "Nuut") e.reservasies.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
       else if (b.status === "Wag vir betaling") e.onbetaal_lys.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
