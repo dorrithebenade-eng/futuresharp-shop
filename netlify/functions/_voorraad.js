@@ -122,6 +122,19 @@ function eenhede_van_item(item, produkte_per_slug) {
   return [{ sleutel: item.produk_slug, aantal: 1 }];
 }
 
+// Die oomblik waarop 'n beweging geld. 'n Transaksie kan agterna geboek
+// word (byvoorbeeld 'n ontvangs van 17 November wat op 6 Desember
+// aangeteken word), dus tel die transaksiedatum, nie die boekingstyd nie.
+// Op dieselfde dag as die boeking geld die boekingstyd. Op 'n vroeër dag
+// geld 'n ontvangs of aanpassing vanaf die begin van die dag en 'n
+// telling aan die einde van die dag.
+function effektief_op(bw) {
+  const op = String(bw.op || "");
+  const datum = String(bw.datum || "").replace(/\//g, "-");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(datum) || op.slice(0, 10) === datum) return op;
+  return datum + (bw.soort === "telling" ? "T23:59:59.999Z" : "T00:00:00.000Z");
+}
+
 // Wanneer is die bestelling as afgehandel gemerk? Die laaste
 // versending-inskrywing met gestuur = waar, anders laas_gewysig_op.
 function afgehandel_op(b) {
@@ -208,7 +221,7 @@ async function bereken_voorraad() {
   const uit = [];
   for (const e of Object.values(eenhede)) {
     const reg = register.eenhede[e.sleutel] || {};
-    const bewegings = (Array.isArray(reg.bewegings) ? reg.bewegings : []).slice().sort((a, b) => String(a.op).localeCompare(String(b.op)));
+    const bewegings = (Array.isArray(reg.bewegings) ? reg.bewegings : []).slice().sort((a, b) => effektief_op(a).localeCompare(effektief_op(b)));
     const getel = bewegings.length > 0;
     let op_rak = null;
     let basis_op = null;
@@ -218,7 +231,7 @@ async function bereken_voorraad() {
         if (bewegings[i].soort === "telling") { begin = i; break; }
       }
       const eerste = bewegings[begin];
-      basis_op = eerste.op;
+      basis_op = effektief_op(eerste);
       op_rak = eerste.soort === "telling" ? Number(eerste.aantal) || 0 : 0;
       const vanaf = eerste.soort === "telling" ? begin + 1 : begin;
       for (let i = vanaf; i < bewegings.length; i++) {

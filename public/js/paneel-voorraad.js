@@ -272,7 +272,7 @@
   function bou_geskiedenis(r) {
     const lyne = [
       ...r.bewegings.map((b) => ({
-        op: b.op,
+        op: (b.datum && String(b.op || "").slice(0, 10) !== b.datum) ? b.datum + (b.soort === "telling" ? "T23:59:59.999Z" : "T00:00:00.000Z") : b.op,
         teks: `${datum_vertoon(b.datum)} · ${SOORT_NAAM[b.soort] || b.soort}: ${b.soort === "telling" ? "" : b.aantal > 0 ? "+" : ""}${b.aantal}${b.faktuur ? ` · faktuur ${e(b.faktuur)}` : ""}${b.nota ? ` · ${e(b.nota)}` : ""}`,
         skrap: `<button type="button" class="vr-skrap" data-sleutel="${e(r.sleutel)}" data-id="${e(b.id)}">Skrap</button>`,
       })),
