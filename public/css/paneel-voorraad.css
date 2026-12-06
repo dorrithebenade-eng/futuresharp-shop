@@ -1,0 +1,60 @@
+/* paneel-voorraad.css — die Voorraad-oortjie (Desember 2026). */
+
+.vr-opsomming {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 6px 0 18px;
+}
+.vr-opsomming > div {
+  border: 1px solid #EDEBE6;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.vr-opsomming b {
+  display: block;
+  font-family: var(--font-opskrif);
+  font-size: 24px;
+  line-height: 1.1;
+}
+.vr-opsomming span { font-size: 13px; color: var(--grys-teks); }
+
+.vr-vorm-velde {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.vr-veld { display: grid; gap: 4px; font-size: 13px; color: var(--grys-teks); }
+.vr-veld-breed { grid-column: span 2; }
+@media (max-width: 600px) { .vr-veld-breed { grid-column: auto; } }
+.vr-vorm-hulp { margin: 8px 0 10px; }
+
+.vr-tabel-houer { overflow-x: auto; }
+.vr-tabel { width: 100%; border-collapse: collapse; min-width: 720px; }
+.vr-tabel th, .vr-tabel td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #EDEBE6;
+  font-size: 14px;
+  vertical-align: middle;
+}
+.vr-tabel th { text-align: left; font-size: 12.5px; color: var(--grys-teks); font-weight: 600; }
+.vr-r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.vr-groep td { background: var(--grys-lig); font-weight: 600; font-size: 13px; }
+.vr-titel span { margin-right: 8px; }
+.vr-merk { font-size: 11.5px; background: #EDEBE6; border-radius: 6px; padding: 1px 6px; }
+.vr-onaktief td { color: var(--grys-teks); }
+.vr-kort { color: var(--koraal); font-weight: 600; }
+.vr-grys { color: var(--grys-teks); }
+.vr-tabel input.veld-invoer { width: 76px; text-align: right; margin: 0; padding: 6px; }
+.vr-geskiedenis-knoppie { font-size: 12.5px; }
+.vr-geskiedenis-ry td { background: #FAFAF8; }
+.vr-geskiedenis { margin: 0; padding-left: 18px; font-size: 13px; }
+.vr-geskiedenis li { margin: 2px 0; }
+.vr-skrap { font-size: 12px; margin-left: 6px; }
+
+.vr-knoppies { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+.vr-status { font-size: 13.5px; color: var(--grys-teks); }
+
+.vr-bestellys { border: 1px solid var(--teal); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; }
+.vr-bestellys textarea { width: 100%; font-family: inherit; }

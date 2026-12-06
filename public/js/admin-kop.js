@@ -58,7 +58,7 @@
       sleutel: "afdeling",
       besk: {
         af: {
-          aflewering: "Bestellings wat afgelewer of gestuur moet word",
+          aflewering: "Ontvangers van afleweringskoste (Paystack-subrekeninge)",
           bestellings: "Bestellings uit die winkel, met betaling en aflewering",
           dokumente: "Dokumente wat op die werf beskikbaar is",
           indienings: "Manuskripte en voorstelle wat ingedien is",
@@ -67,12 +67,13 @@
           koepons: "Afslagkoepons vir die winkel",
           "ontwerp-admin": "Ontwerp- en administrasiewerk",
           outeurs: "Die outeurs en hul profiele",
-          printing: "Drukwerk en harde kopieë",
+          printing: "Ontvangers van drukkoste (Paystack-subrekeninge)",
           sprekers: "Sprekers vir FutureSharp TALKS",
           talks: "FutureSharp TALKS: sessies en registrasies",
           uitnodigings: "Uitnodigings wat uitgestuur is",
           vennote: "Die vennote en direkteure",
           "verdeling-rekenaar": "Bereken hoe inkomste verdeel word",
+          voorraad: "Harde kopieë op die rak en wat by die drukker bestel moet word",
           waarskuwings: "Stelselwaarskuwings wat aandag nodig het",
         },
       },

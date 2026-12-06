@@ -1,0 +1,31 @@
+/* paneel-bestellings-koste.css — die kosteafbreking op 'n bestellingkaart (Desember 2026). */
+
+.bk-koste {
+  margin-top: 12px;
+  border: 1px solid var(--teal);
+  border-radius: 10px;
+  background: #F4FAF8;
+}
+.bk-koste summary {
+  cursor: pointer;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--teal);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.bk-binne { padding: 0 14px 14px; display: grid; gap: 16px; }
+.bk-binne h4 { font-family: var(--font-opskrif); font-size: 14px; margin: 4px 0 6px; }
+.bk-rol { overflow-x: auto; }
+.bk-tabel { width: 100%; border-collapse: collapse; background: var(--wit); border-radius: 8px; }
+.bk-tabel th, .bk-tabel td { padding: 6px 8px; border-bottom: 1px solid #EDEBE6; font-size: 13.5px; vertical-align: top; }
+.bk-tabel th { text-align: left; font-size: 12px; color: var(--grys-teks); font-weight: 600; }
+.bk-tabel tfoot td { font-weight: 600; border-top: 2px solid var(--swart); border-bottom: 0; }
+.bk-r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bk-grys { color: var(--grys-teks); font-size: 12.5px; }
+.bk-negatief { color: var(--koraal); font-weight: 600; }
+.bk-waarskuwing { margin: 8px 0 0; font-size: 13px; color: #B42318; }
+@media (max-width: 600px) {
+  .bk-tabel th, .bk-tabel td { font-size: 12.5px; padding: 5px 6px; }
+}

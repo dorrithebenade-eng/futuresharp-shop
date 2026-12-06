@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="css/paneel-breedte.css">
   <link rel="stylesheet" href="css/paneel-talks.css">
   <link rel="stylesheet" href="css/paneel-bestellings-afhandel.css">
+  <link rel="stylesheet" href="css/paneel-bestellings-koste.css">
+  <link rel="stylesheet" href="css/paneel-voorraad.css">
   <script src="js/identiteit.js"></script>
 
   <!-- PWA: Future Shop Paneelbord-app (aparte omvang, net hierdie bladsy) -->
@@ -215,6 +217,7 @@
           <button type="button" class="paneel-kieslys-item rol-personeel" data-afdeling="uitnodigings" data-i18n="paneel_nav_uitnodigings">Uitnodigings</button>
           <button type="button" class="paneel-kieslys-item rol-personeel" data-afdeling="vennote">Vennote (direkteure)</button>
           <button type="button" class="paneel-kieslys-item rol-personeel" data-afdeling="verdeling-rekenaar" data-i18n="paneel_verdeling_rekenaar_titel">Verdeling-rekenaar</button>
+          <button type="button" class="paneel-kieslys-item rol-personeel" data-afdeling="voorraad">Voorraad</button>
           <button type="button" class="paneel-kieslys-item rol-personeel" data-afdeling="waarskuwings"><span data-i18n="paneel_nav_waarskuwings">Waarskuwings ⚠️</span></button>
         </nav>
 
@@ -844,6 +847,8 @@
         </div>
       </section>
 
+      <section class="paneel-afdeling" data-afdeling-inhoud="voorraad"></section>
+
       <section class="paneel-afdeling" data-afdeling-inhoud="waarskuwings">
         <div class="paneel-afdeling-kop">
           <h2 class="paneel-afdeling-titel" data-i18n="waarskuwing_titel">⚠️ Betaling-waarskuwings</h2>
@@ -1196,9 +1201,9 @@
               <input type="number" id="vorm-hardekopie-druk" class="veld-invoer" min="0" step="0.01">
               <p class="veld-hulp" style="margin:4px 0 12px;font-size:13px;color:#666">Afslag en die verdelings geld net op die prys min die drukkoste. Die drukkoste bly by Future Sharp.</p>
 
-              <label class="veld-etiket" for="vorm-hardekopie-koerier">Eie koeriertarief (R), leeg = die winkel se standaard (R90)</label>
+              <label class="veld-etiket" for="vorm-hardekopie-koerier">Eie koeriertarief (R), leeg = die winkel se standaard (R150)</label>
               <input type="number" id="vorm-hardekopie-koerier" class="veld-invoer" min="0" step="0.01">
-              <p class="veld-hulp" style="margin:4px 0 12px;font-size:13px;color:#666">Vir 1 tot 10 boeke. Bevat 'n bestelling boeke met verskillende tariewe, geld die hoogste.</p>
+              <p class="veld-hulp" style="margin:4px 0 12px;font-size:13px;color:#666">Vir 1 tot 5 boeke, deur tot deur buite Gauteng. Bevat 'n bestelling boeke met verskillende tariewe, geld die hoogste.</p>
 
               <label class="veld-etiket" for="vorm-hardekopie-voorraad" data-i18n="paneel_voorraad_status">Voorraad-status</label>
               <select id="vorm-hardekopie-voorraad" class="veld-invoer">
@@ -1331,6 +1336,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
   <script src="js/paneel-bestellings.js"></script>
   <script src="js/paneel-bestellings-afhandel.js"></script>
+  <script src="js/paneel-bestellings-koste.js"></script>
+  <script src="js/paneel-voorraad.js"></script>
   <script src="js/paneel-geskenke.js"></script>
   <script src="js/paneel-kieslys.js"></script>
   <script src="js/paneel-my-leeskamer.js"></script>
