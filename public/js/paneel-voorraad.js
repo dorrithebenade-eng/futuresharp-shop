@@ -77,12 +77,14 @@
         <button type="button" class="terug-skakel vr-bestellys-knoppie" id="vr-bestellys-knoppie">Herbestellys</button>
       </div>
       <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
-      <div id="vr-opsomming" class="vr-opsomming"></div>
-      <ul class="vr-sleutel">
-        <li><span class="vr-sleutel-kol vr-stand-kort"></span>Bestellings, nie genoeg voorraad nie</li>
-        <li><span class="vr-sleutel-kol vr-stand-gedek"></span>Bestellings, voorraad dek dit</li>
-        <li><span class="vr-sleutel-kol vr-stand-voorraad"></span>Voorraad, geen bestellings nie</li>
-      </ul>
+      <div class="vr-bo-reel">
+        <p id="vr-opsomming" class="vr-opsomming"></p>
+        <ul class="vr-sleutel">
+          <li><span class="vr-sleutel-kol vr-stand-kort"></span>Kort</li>
+          <li><span class="vr-sleutel-kol vr-stand-gedek"></span>Gedek</li>
+          <li><span class="vr-sleutel-kol vr-stand-voorraad"></span>Voorraad, geen bestellings nie</li>
+        </ul>
+      </div>
       <p id="vr-status" class="vr-status" role="status"></p>
 
       <div id="vr-bestellys" class="vr-paneel" hidden>
@@ -236,6 +238,11 @@
 
   // ---------- Hooftabel ----------
 
+  // Nul in liggrys, sodat die getalle wat saak maak uitstaan.
+  function nul(v) {
+    return Number(v) === 0 ? `<span class="vr-nul">0</span>` : getal(v);
+  }
+
   function bou_ry(r) {
     const kort = r.beskikbaar != null && r.beskikbaar < 0;
     const oop = OOP_GESKIEDENIS.has(r.sleutel);
@@ -250,19 +257,14 @@
     return `
       <tr class="${stand} ${r.aktief ? "" : "vr-onaktief"}">
         <td class="vr-titel">
-          <span class="vr-titel-naam">${e(r.titel)}</span>
-          ${r.item_naam ? `<span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}
-          <span class="vr-titel-onder">
-            ${r.aktief ? "" : `<span class="vr-merk">onaktief</span>`}
-            <button type="button" class="vr-geskiedenis-knoppie" data-sleutel="${e(r.sleutel)}">${oop ? "Versteek transaksies" : "Transaksies"}</button>
-          </span>
+          <button type="button" class="vr-geskiedenis-knoppie vr-titel-knoppie" data-sleutel="${e(r.sleutel)}" aria-expanded="${oop}" title="${oop ? "Versteek transaksies" : "Wys transaksies"}">${e(r.titel)}${r.item_naam ? ` · <span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</button>${r.aktief ? "" : ` <span class="vr-merk">onaktief</span>`}
         </td>
-        <td class="vr-r" data-l="Op hande">${r.getel ? getal(r.op_rak) : `<span class="vr-grys" title="Nog geen voorraadopname nie">–</span>`}</td>
-        <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${r.gereserveer}</td>
-        <td class="vr-r ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${getal(r.beskikbaar)}</td>
-        <td class="vr-r vr-grys" data-l="Onbetaal" title="${e(onbetaal)}">${r.onbetaal}</td>
+        <td class="vr-r" data-l="Op hande">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
+        <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${nul(r.gereserveer)}</td>
+        <td class="vr-r vr-vet ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${r.beskikbaar == null ? `<span class="vr-nul">–</span>` : nul(r.beskikbaar)}</td>
+        <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${nul(r.onbetaal)}</td>
         <td class="vr-r" data-l="Herbestelvlak"><input type="number" class="veld-invoer vr-herbestelvlak" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" placeholder="0" data-sleutel="${e(r.sleutel)}" aria-label="Herbestelvlak vir ${e(r.naam)}"></td>
-        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Herbestel">${r.bestel}</td>
+        <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Herbestel">${nul(r.bestel)}</td>
       </tr>
       ${oop ? bou_geskiedenis(r) : ""}`;
   }
@@ -322,12 +324,13 @@
     const som = (f) => sigbaar.reduce((s, r) => s + (Number(f(r)) || 0), 0);
     const te_herbestel = sigbaar.filter((r) => r.bestel > 0).length;
     const sonder_opname = sigbaar.filter((r) => !r.getel && r.aktief).length;
-    $("#vr-opsomming").innerHTML = `
-      <div><b>${som((r) => r.op_rak)}</b><span>eenhede op hande</span></div>
-      <div><b>${som((r) => r.gereserveer)}</b><span>eenhede gereserveer</span></div>
-      <div><b class="${te_herbestel ? "vr-kort" : ""}">${te_herbestel}</b><span>titels te herbestel</span></div>
-      <div><b>${som((r) => r.onbetaal)}</b><span>eenhede in onbetaalde bestellings</span></div>
-      ${sonder_opname ? `<div><b>${sonder_opname}</b><span>titels sonder voorraadopname</span></div>` : ""}`;
+    $("#vr-opsomming").innerHTML = [
+      `<b>${som((r) => r.op_rak)}</b> op hande`,
+      `<b>${som((r) => r.gereserveer)}</b> gereserveer`,
+      `<b class="${te_herbestel ? "vr-kort" : ""}">${te_herbestel}</b> ${te_herbestel === 1 ? "titel" : "titels"} te herbestel`,
+      `<b>${som((r) => r.onbetaal)}</b> onbetaal`,
+      ...(sonder_opname ? [`<b>${sonder_opname}</b> sonder voorraadopname`] : []),
+    ].map((x) => `<span>${x}</span>`).join(" · ");
   }
 
   async function laai() {
