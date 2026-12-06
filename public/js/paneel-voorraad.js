@@ -18,6 +18,8 @@
   let EENHEDE = [];
   let SOORT = null; // oop transaksiepaneel: "ontvang" | "telling" | "aanpassing" | null
   const OOP_GESKIEDENIS = new Set();
+  let KEUSE = "alle"; // watter rekening gewys word: "alle" of 'n rekeningnaam
+  const TOE_GROEPE = new Set(); // rekeninge wat toegevou is
 
   const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const $ = (s) => document.querySelector(s);
@@ -74,6 +76,7 @@
         <button type="button" class="kaart-aksie" data-soort="aanpassing">Voorraadaanpassing</button>
         <button type="button" class="terug-skakel vr-bestellys-knoppie" id="vr-bestellys-knoppie">Herbestellys</button>
       </div>
+      <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
       <div id="vr-opsomming" class="vr-opsomming"></div>
       <ul class="vr-sleutel">
         <li><span class="vr-sleutel-kol vr-stand-kort"></span>Bestellings, nie genoeg voorraad nie</li>
@@ -141,6 +144,12 @@
         teks.select();
       }
     });
+    $("#vr-keuse").addEventListener("click", (g) => {
+      const k = g.target.closest("[data-keuse]");
+      if (!k) return;
+      KEUSE = k.dataset.keuse;
+      teken();
+    });
     $("#vr-lyf").addEventListener("change", hanteer_herbestelvlak);
     $("#vr-lyf").addEventListener("click", hanteer_klik);
   }
@@ -178,7 +187,7 @@
     const s = SOORTE[SOORT];
     let groep = null;
     const rye = [];
-    for (const r of EENHEDE.filter((x) => x.aktief || x.getel)) {
+    for (const r of EENHEDE.filter((x) => (x.aktief || x.getel) && (KEUSE === "alle" || (x.rekening || "Onbekend") === KEUSE))) {
       const g = GROEP_NAAM(r);
       if (g !== groep) {
         groep = g;
@@ -282,21 +291,37 @@
       $("#vr-opsomming").innerHTML = "";
       return;
     }
-    let groep = null;
+    // Keuse: alle outeurs, of een rekening (gesamentlik of 'n enkele outeur).
+    const rekeninge = [...new Set(EENHEDE.map((r) => r.rekening || "Onbekend"))];
+    if (KEUSE !== "alle" && !rekeninge.includes(KEUSE)) KEUSE = "alle";
+    const keuse_naam = (rek) => (rek === "Future Sharp" ? "Gesamentlik (Future Sharp)" : rek);
+    $("#vr-keuse").innerHTML = [
+      `<button type="button" class="vr-pil${KEUSE === "alle" ? " vr-pil-aan" : ""}" data-keuse="alle">Alle outeurs</button>`,
+      ...rekeninge.map((rek) => `<button type="button" class="vr-pil${KEUSE === rek ? " vr-pil-aan" : ""}" data-keuse="${e(rek)}">${e(keuse_naam(rek))}</button>`),
+    ].join("");
+
+    const sigbaar = EENHEDE.filter((r) => KEUSE === "alle" || (r.rekening || "Onbekend") === KEUSE);
+    const groepe = {};
+    for (const r of sigbaar) (groepe[r.rekening || "Onbekend"] = groepe[r.rekening || "Onbekend"] || []).push(r);
     const html = [];
-    for (const r of EENHEDE) {
-      const g = GROEP_NAAM(r);
-      if (g !== groep) {
-        groep = g;
-        html.push(`<tr class="vr-groep"><td colspan="7">${e(g)}</td></tr>`);
-      }
-      html.push(bou_ry(r));
+    for (const [rek, rye] of Object.entries(groepe)) {
+      const toe = TOE_GROEPE.has(rek);
+      const kort = rye.filter((r) => r.bestel > 0).length;
+      const op_hande = rye.reduce((s, r) => s + (r.op_rak || 0), 0);
+      html.push(`<tr class="vr-groep"><td colspan="7">
+        <button type="button" class="vr-groep-knoppie" data-groep="${e(rek)}" aria-expanded="${!toe}">
+          <span class="vr-groep-pyl">${toe ? "▸" : "▾"}</span>
+          <span class="vr-groep-naam">${e(REKENING_NAAM(rek))}</span>
+          <span class="vr-groep-som">${rye.length} ${rye.length === 1 ? "titel" : "titels"} · ${op_hande} op hande${kort ? ` · <b class="vr-kort">${kort} te herbestel</b>` : ""}</span>
+        </button>
+      </td></tr>`);
+      if (!toe) rye.forEach((r) => html.push(bou_ry(r)));
     }
     lyf.innerHTML = html.join("");
 
-    const som = (f) => EENHEDE.reduce((s, r) => s + (Number(f(r)) || 0), 0);
-    const te_herbestel = EENHEDE.filter((r) => r.bestel > 0).length;
-    const sonder_opname = EENHEDE.filter((r) => !r.getel && r.aktief).length;
+    const som = (f) => sigbaar.reduce((s, r) => s + (Number(f(r)) || 0), 0);
+    const te_herbestel = sigbaar.filter((r) => r.bestel > 0).length;
+    const sonder_opname = sigbaar.filter((r) => !r.getel && r.aktief).length;
     $("#vr-opsomming").innerHTML = `
       <div><b>${som((r) => r.op_rak)}</b><span>eenhede op hande</span></div>
       <div><b>${som((r) => r.gereserveer)}</b><span>eenhede gereserveer</span></div>
@@ -351,6 +376,12 @@
   async function hanteer_klik(gebeurtenis) {
     const k = gebeurtenis.target.closest("button");
     if (!k) return;
+    if (k.classList.contains("vr-groep-knoppie")) {
+      const g = k.dataset.groep;
+      TOE_GROEPE.has(g) ? TOE_GROEPE.delete(g) : TOE_GROEPE.add(g);
+      teken();
+      return;
+    }
     if (k.classList.contains("vr-geskiedenis-knoppie")) {
       const s = k.dataset.sleutel;
       OOP_GESKIEDENIS.has(s) ? OOP_GESKIEDENIS.delete(s) : OOP_GESKIEDENIS.add(s);
@@ -377,7 +408,7 @@
   function wys_bestellys() {
     sluit_transaksie();
     const per_rekening = {};
-    for (const r of EENHEDE.filter((x) => x.bestel > 0)) {
+    for (const r of EENHEDE.filter((x) => x.bestel > 0 && (KEUSE === "alle" || (x.rekening || "Onbekend") === KEUSE))) {
       (per_rekening[r.rekening || "Onbekend"] = per_rekening[r.rekening || "Onbekend"] || []).push(r);
     }
     const rekeninge = Object.keys(per_rekening);

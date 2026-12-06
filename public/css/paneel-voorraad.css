@@ -150,3 +150,31 @@
 .vr-bestellys-blok h4 { font-family: var(--font-opskrif); font-size: 14px; margin: 0 0 6px; }
 .vr-bestellys-blok textarea { width: 100%; font-family: inherit; margin-bottom: 8px; }
 .vr-bestellys-blok .kaart-aksie { margin: 0; }
+
+/* ---------- Keuse per outeur en oopvou-groepe ---------- */
+
+.vr-keuse { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.vr-pil {
+  border: 1px solid var(--teal); background: var(--wit); color: var(--teal);
+  border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 13.5px; cursor: pointer; min-height: 36px;
+}
+.vr-pil.vr-pil-aan { background: var(--teal); color: var(--wit); }
+
+.vr-tabel tr.vr-groep td { padding: 0; }
+.vr-groep-knoppie {
+  width: 100%; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  background: none; border: 0; padding: 10px 12px; cursor: pointer; text-align: left; font: inherit;
+}
+.vr-groep-pyl { width: 14px; color: var(--teal); }
+.vr-groep-naam { font-weight: 600; font-size: 14px; }
+.vr-groep-som { font-size: 12.5px; color: var(--grys-teks); }
+.vr-groep-som .vr-kort { font-weight: 600; }
+@media (max-width: 640px) {
+  .vr-tabel tr.vr-groep td { padding: 0; }
+  .vr-groep-knoppie { padding: 10px 8px; }
+}
+.vr-groep-som { font-weight: 400; }
+@media (max-width: 640px) {
+  .vr-groep-knoppie { display: grid; grid-template-columns: 16px 1fr; align-items: baseline; gap: 2px 8px; }
+  .vr-groep-som { grid-column: 2; }
+}
