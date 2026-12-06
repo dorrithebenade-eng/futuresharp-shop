@@ -145,3 +145,8 @@
   .vr-tabel tr[class*="vr-stand"] td, .vr-tabel tr[class*="vr-stand"] td:first-child { background: none; box-shadow: none; }
   .vr-tabel td.vr-titel { padding-left: 0; }
 }
+
+.vr-bestellys-blok { margin: 0 0 16px; }
+.vr-bestellys-blok h4 { font-family: var(--font-opskrif); font-size: 14px; margin: 0 0 6px; }
+.vr-bestellys-blok textarea { width: 100%; font-family: inherit; margin-bottom: 8px; }
+.vr-bestellys-blok .kaart-aksie { margin: 0; }

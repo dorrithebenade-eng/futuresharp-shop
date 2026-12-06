@@ -98,6 +98,16 @@ function eenhede_van_produk(produk, item_name) {
   return [{ sleutel: produk.slug, item_id: null, item_naam: null }];
 }
 
+// Wie betaal die drukker? 'n Boek met meer as een outeur (Dorrithé en
+// Ignatius saam) word op Future Sharp se rekening bestel; 'n boek met een
+// outeur op daardie outeur s'n.
+function rekening_van(produk) {
+  if (!produk) return "Onbekend";
+  const ids = Array.isArray(produk.outeur_ids) ? produk.outeur_ids.filter(Boolean) : [];
+  if (ids.length > 1) return "Future Sharp";
+  return String(produk.outeur || "").trim() || "Onbekend";
+}
+
 // Wat een bestelling-item van die rak neem: [{ sleutel, aantal }]
 function eenhede_van_item(item, produkte_per_slug) {
   if (!item || item.formaat !== "harde_kopie" || item.via_geskenk) return [];
@@ -151,6 +161,7 @@ async function bereken_voorraad() {
         reeks: (p.reeks && p.reeks.reeks_slug) || "",
         volgorde: (p.reeks && p.reeks.volgorde_in_reeks) || 999,
         taal: p.taal || "",
+        rekening: rekening_van(p),
         aktief: p.aktief !== false && (hk_van(p).beskikbaar !== false),
         reservasies: [],
         onbetaal_lys: [],
@@ -167,7 +178,7 @@ async function bereken_voorraad() {
       eenhede[sleutel] = {
         sleutel, produk_slug: slug, titel: (p && p.titel) || slug,
         item_naam: item_id ? item_name[item_id] || item_id : null,
-        reeks: "", volgorde: 999, taal: "", aktief: false,
+        reeks: "", volgorde: 999, taal: "", rekening: rekening_van(p), aktief: false,
         reservasies: [], onbetaal_lys: [], gelewer_lys: [],
       };
     }
@@ -233,6 +244,7 @@ async function bereken_voorraad() {
       reeks: e.reeks,
       volgorde: e.volgorde,
       taal: e.taal,
+      rekening: e.rekening,
       aktief: e.aktief,
       getel,
       op_rak,
@@ -249,6 +261,8 @@ async function bereken_voorraad() {
   }
 
   uit.sort((a, b) =>
+    (a.rekening === "Future Sharp" ? 0 : 1) - (b.rekening === "Future Sharp" ? 0 : 1) ||
+    a.rekening.localeCompare(b.rekening, "af") ||
     (a.reeks || "~").localeCompare(b.reeks || "~", "af") ||
     (a.taal || "").localeCompare(b.taal || "") ||
     a.volgorde - b.volgorde ||

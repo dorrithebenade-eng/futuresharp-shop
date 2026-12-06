@@ -36,7 +36,10 @@
     return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}`;
   }
   const getal = (n) => (n == null ? "–" : String(n));
-  const GROEP_NAAM = (r) => (r.reeks ? r.reeks.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) : "Ander titels");
+  // Groepe volg die rekening wat die drukker betaal: Future Sharp vir boeke
+  // van Dorrithé en Ignatius saam, die outeur self vir 'n boek van een outeur.
+  const REKENING_NAAM = (rek) => (rek === "Future Sharp" ? "Future Sharp se rekening (gesamentlike boeke)" : `${rek} se rekening`);
+  const GROEP_NAAM = (r) => REKENING_NAAM(r.rekening || "Onbekend");
 
   const SOORTE = {
     ontvang: {
@@ -81,9 +84,9 @@
 
       <div id="vr-bestellys" class="vr-paneel" hidden>
         <h3 class="vr-paneel-titel">Herbestellys</h3>
-        <textarea id="vr-bestellys-teks" class="veld-invoer" rows="8" readonly></textarea>
+        <p class="vr-paneel-hulp">Een bestelling per rekening wat die drukker betaal.</p>
+        <div id="vr-bestellys-inhoud"></div>
         <div class="vr-knoppies">
-          <button type="button" id="vr-bestellys-kopieer" class="kaart-aksie">Kopieer</button>
           <button type="button" id="vr-bestellys-sluit" class="terug-skakel">Sluit</button>
         </div>
       </div>
@@ -127,11 +130,13 @@
     $("#vr-transaksie").addEventListener("submit", boek_transaksie);
     $("#vr-bestellys-knoppie").addEventListener("click", wys_bestellys);
     $("#vr-bestellys-sluit").addEventListener("click", () => ($("#vr-bestellys").hidden = true));
-    $("#vr-bestellys-kopieer").addEventListener("click", async () => {
-      const teks = $("#vr-bestellys-teks");
+    $("#vr-bestellys-inhoud").addEventListener("click", async (g) => {
+      const k = g.target.closest(".vr-kopieer");
+      if (!k) return;
+      const teks = k.closest(".vr-bestellys-blok").querySelector("textarea");
       try {
         await navigator.clipboard.writeText(teks.value);
-        $("#vr-bestellys-kopieer").textContent = "Gekopieer";
+        k.textContent = "Gekopieer";
       } catch {
         teks.select();
       }
@@ -371,11 +376,27 @@
 
   function wys_bestellys() {
     sluit_transaksie();
-    const rye = EENHEDE.filter((r) => r.bestel > 0);
-    $("#vr-bestellys-teks").value = rye.length
-      ? [`Herbestelling, ${datum_vertoon(vandag())}`, "", ...rye.map((r) => `${r.naam}: ${r.bestel}`)].join("\n")
-      : "Geen titels onder die herbestelvlak nie.";
-    $("#vr-bestellys-kopieer").textContent = "Kopieer";
+    const per_rekening = {};
+    for (const r of EENHEDE.filter((x) => x.bestel > 0)) {
+      (per_rekening[r.rekening || "Onbekend"] = per_rekening[r.rekening || "Onbekend"] || []).push(r);
+    }
+    const rekeninge = Object.keys(per_rekening);
+    $("#vr-bestellys-inhoud").innerHTML = rekeninge.length
+      ? rekeninge.map((rek) => {
+          const rye = per_rekening[rek];
+          const teks = [
+            `Herbestelling, ${datum_vertoon(vandag())}`,
+            `Rekening: ${rek === "Future Sharp" ? "Future Sharp NPC" : rek}`,
+            "",
+            ...rye.map((r) => `${r.naam}: ${r.bestel}`),
+          ].join("\n");
+          return `<div class="vr-bestellys-blok">
+            <h4>${e(REKENING_NAAM(rek))}</h4>
+            <textarea class="veld-invoer" rows="${Math.min(14, rye.length + 4)}" readonly>${e(teks)}</textarea>
+            <button type="button" class="kaart-aksie vr-kopieer">Kopieer</button>
+          </div>`;
+        }).join("")
+      : `<p class="vr-grys">Geen titels onder die herbestelvlak nie.</p>`;
     $("#vr-bestellys").hidden = false;
   }
 
