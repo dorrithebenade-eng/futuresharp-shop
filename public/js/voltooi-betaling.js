@@ -584,6 +584,7 @@ function wys_meld_aan_boodskap() {
         <span>${t("totaal")}</span>
         <span>${formateer_prys_sent(kry_mandjie_totaal_sent())}</span>
       </div>
+      <p class="vb-afdeling-nota" style="margin:4px 0 0;">${t("totaal_voor_afslag_aanmeld")}</p>
     </section>`
     : "";
   wrap.innerHTML = `

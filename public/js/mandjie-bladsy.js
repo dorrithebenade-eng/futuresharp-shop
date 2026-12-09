@@ -59,6 +59,7 @@ function wys_mandjie() {
       <span>${t("totaal")}</span>
       <span class="mandjie-totaal-bedrag">${formateer_prys_sent(totaal)}</span>
     </div>
+    <p class="vb-afdeling-nota" style="margin:4px 0 12px;">${t("totaal_voor_afslag_mandjie")}</p>
     <button class="kaart-aksie mandjie-vb-knoppie" id="gaan-na-vb">
       ${t("voltooi_betaling_knoppie")}
     </button>

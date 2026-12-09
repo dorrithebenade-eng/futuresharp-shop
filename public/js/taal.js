@@ -1436,6 +1436,16 @@ const WOORDEBOEK = {
   // Eie sleutel vir die betaalbladsy — 'n koper wat staan en betaal, soek
   // nie sy boeke nie, en 'n nuwe koper moet weet dat registrasie hier kan
   // gebeur.
+  // Onder die totaal in die mandjie en op die betaalblad voor aanmelding
+  // (9 Desember 2026): kopers het geskrik vir die bedrag voor afslag.
+  totaal_voor_afslag_mandjie: {
+    af: "Hierdie totaal is voor afslag. Die reekspakket-afslag en jou koepon word op die betaalblad afgetrek.",
+    en: "This total is before discount. The series bundle discount and your coupon are deducted on the payment page.",
+  },
+  totaal_voor_afslag_aanmeld: {
+    af: "Hierdie totaal is voor afslag. Die reekspakket-afslag en jou koepon word ná aanmelding afgetrek.",
+    en: "This total is before discount. The series bundle discount and your coupon are deducted after you log in.",
+  },
   meld_aan_vir_bestelling: {
     af: "Registreer of meld aan op jou profiel. Jou keuse vir aflewering en die betaling volg daarna.",
     en: "Register or log in to your profile. Your delivery choice and payment follow after that.",
