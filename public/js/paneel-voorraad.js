@@ -11,6 +11,9 @@
 //   Voorraadaanpassing  datum, rede, hoeveelheid per titel (+ of −)
 // DRIE KNOPPIES (9 Des 2026): Drukker (bestel, ontvang, herbestellys),
 // Voorraadopname, en Aanpassing (winkelvoorraad of nie vir verkoop nie).
+// AANPASSING-KNOPPIE VERWYDER (9 Des 2026): op Dorrithé se versoek. Regstellings
+// gaan deur Voorraadopname. Die kode vir aanpassings bly, sodat ou aanpassings
+// steeds in die berekening en geskiedenis tel.
 // NIE VIR VERKOOP NIE is 'n eie lys onder die tabel: die Speel-Slim-
 // kleurboeke en proefkopieë is nie dieselfde produk as 'n winkeltitel nie.
 // Die hooftabel self is net vir lees; net die herbestelvlak word daar gestel.
@@ -94,9 +97,8 @@
       <div class="vr-aksies">
         <button type="button" class="kaart-aksie vr-druk-pil" id="vr-druk-knoppie">Drukker</button>
         <button type="button" class="kaart-aksie" data-soort="telling">Voorraadopname</button>
-        <button type="button" class="kaart-aksie" data-soort="aanpassing">Aanpassing</button>
       </div>
-      <p class="vr-aksies-hulp"><b>Drukker:</b> wat om te bestel, kwotasies en ontvangs · <b>Voorraadopname:</b> tel die rak · <b>Aanpassing:</b> regstel of afskryf, ook boeke nie vir verkoop nie</p>
+      <p class="vr-aksies-hulp"><b>Drukker:</b> wat om te bestel, kwotasies en ontvangs · <b>Voorraadopname:</b> tel die rak</p>
       <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
       <div class="vr-bo-reel">
         <div id="vr-opsomming" class="vr-opsomming"></div>
@@ -570,7 +572,7 @@
     const houer = $("#vr-nv");
     if (!houer) return;
     if (!NV.length) {
-      houer.innerHTML = `<h3 class="vr-nv-titel">Nie vir verkoop nie</h3><p class="vr-grys">Nog niks nie. Voeg items by onder <b>Aanpassing → Nie vir verkoop nie</b>, of koppel 'n reël van 'n drukkerbestelling daaraan.</p>`;
+      houer.innerHTML = `<h3 class="vr-nv-titel">Nie vir verkoop nie</h3><p class="vr-grys">Nog niks nie. Koppel 'n reël van 'n drukkerbestelling hieraan.</p>`;
       return;
     }
     const NAAM = { begin: "Begin", aanpassing: "Aanpassing", ontvang: "Ontvang van drukker" };
