@@ -5,7 +5,8 @@
 // versending, en elke boek op sy eie reël met 'n blokkie. Twee eksemplare van
 // dieselfde boek is twee reëls; 'n stel word in sy dele opgedeel
 // (item.pak_lys, bv. "1 × Leesboek (B5 · sagteband)"). Geen pryse en geen
-// e-boeke nie. Twee blokke langs mekaar op A4, so veel as wat op 'n blad pas.
+// e-boeke nie. Die bestellings volg onder mekaar oor die volle breedte van
+// A4, elk 'n blok wat nie oor 'n bladsy breek nie.
 //
 // TWEE KNOPPIES
 //   - Bo-aan Bestellings: "Druk nuwe paklyste (n)" druk al die betaalde,
@@ -81,42 +82,59 @@
 
   function bou_blok(b) {
     const a = b.aflewering || {};
+    const rye = boekreëls(b);
     return `<section class="pak">
-      <div class="kop"><span class="nr">${e(b.bestelnommer)}</span><span class="dat">Betaal ${e(datum(b.geskep_op))}</span></div>
-      <table class="besonderhede">
-        <tr><th>Vir</th><td>${e(vir(b))}</td></tr>
-        <tr><th>Versending</th><td>${e(versending(b))}</td></tr>
+      <div class="kop">
+        <span class="nr">${e(b.bestelnommer)}</span>
+        <span class="soort">${e(versending(b))}</span>
+        <span class="dat">Betaal ${e(datum(b.geskep_op))}</span>
+      </div>
+      <div class="vir"><span>Vir:</span> ${e(vir(b))}${a.geskenk ? `<strong class="geskenk">Geskenk: geen prys of faktuur in die pakkie nie</strong>` : ""}</div>
+      <table class="boeke">
+        ${rye.map((r, i) => `<tr><td class="blokkol"><span class="blok"></span></td><td class="nommer">${i + 1}</td><td>${e(r)}</td></tr>`).join("")}
       </table>
-      ${a.geskenk ? `<p class="geskenk">Geskenk: geen prys of faktuur in die pakkie nie</p>` : ""}
-      <ul>${boekreëls(b).map((r) => `<li><span class="blok"></span><span>${e(r)}</span></li>`).join("")}</ul>
-      <div class="voet"><span>Gepak deur</span><span>Datum</span></div>
+      <div class="voet">
+        <span>${rye.length} ${rye.length === 1 ? "boek" : "boeke"}</span>
+        <span class="lyn">Gepak deur</span>
+        <span class="lyn kort">Datum</span>
+      </div>
     </section>`;
   }
 
   function bou_blad(bestellings) {
+    const vandag = datum(new Date().toISOString());
+    const boeke = bestellings.reduce((s, b) => s + boekreëls(b).length, 0);
     return `<!DOCTYPE html><html lang="af"><head><meta charset="utf-8">
-<title>Paklyste ${e(datum(new Date().toISOString()))}</title>
+<title>Paklyste ${e(vandag)}</title>
 <style>
-  @page { size: A4; margin: 12mm; }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
   * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #1d1d1b; margin: 0; font-size: 13px; }
-  @media screen { body { padding: 12mm; } }
-  .pak { display: inline-block; vertical-align: top; width: calc(50% - 6mm); margin: 0 0 6mm; border: 1.5px solid #1d1d1b;
-         border-radius: 5px; padding: 4mm 4.5mm; break-inside: avoid; page-break-inside: avoid; }
-  .pak:nth-of-type(odd) { margin-right: 6mm; }
-  .kop { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1.5px solid #1d1d1b; padding-bottom: 2mm; margin-bottom: 2mm; }
-  .nr { font-size: 16px; font-weight: bold; }
-  .dat { font-size: 11px; color: #555; }
-  .besonderhede { border-collapse: collapse; width: 100%; }
-  .besonderhede th { text-align: left; font-weight: normal; color: #555; width: 22mm; vertical-align: top; padding: 0.5mm 0; }
-  .besonderhede td { padding: 0.5mm 0; }
-  .geskenk { font-weight: bold; margin: 1.5mm 0 0; }
-  ul { list-style: none; padding: 0; margin: 3mm 0 0; }
-  li { display: flex; gap: 3mm; align-items: flex-start; padding: 2mm 0; border-top: 1px solid #ccc; line-height: 1.3; }
-  .blok { width: 4mm; height: 4mm; border: 1.6px solid #1d1d1b; border-radius: 1px; flex: none; margin-top: 0.3mm; }
-  .voet { display: flex; gap: 4mm; margin-top: 3mm; font-size: 11px; color: #555; }
-  .voet span { flex: 1; border-bottom: 1px solid #999; padding-bottom: 4mm; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1d1d1b; margin: 0; font-size: 11pt; }
+  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 14mm; } }
+  .bladkop { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1d1d1b; padding-bottom: 3mm; margin-bottom: 5mm; }
+  .bladkop h1 { font-size: 15pt; margin: 0; }
+  .bladkop span { font-size: 9.5pt; color: #555; }
+  .pak { border: 1px solid #1d1d1b; margin: 0 0 5mm; break-inside: avoid; page-break-inside: avoid; }
+  .kop { display: flex; gap: 6mm; align-items: baseline; background: #eeeeec; padding: 2.2mm 3.5mm; border-bottom: 1px solid #1d1d1b;
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .nr { font-size: 12pt; font-weight: bold; white-space: nowrap; }
+  .soort { flex: 1; font-weight: bold; }
+  .dat { font-size: 9.5pt; color: #444; white-space: nowrap; }
+  .vir { padding: 2mm 3.5mm; font-size: 10pt; border-bottom: 1px solid #ccc; }
+  .vir span { color: #555; }
+  .geskenk { display: block; margin-top: 1mm; }
+  .boeke { width: 100%; border-collapse: collapse; }
+  .boeke td { padding: 1.8mm 3.5mm 1.8mm 0; border-bottom: 1px solid #ddd; vertical-align: middle; line-height: 1.25; }
+  .boeke tr:last-child td { border-bottom: 0; }
+  .blokkol { width: 11mm; padding-left: 3.5mm !important; }
+  .blok { display: block; width: 4.2mm; height: 4.2mm; border: 1.5px solid #1d1d1b; }
+  .nommer { width: 7mm; color: #777; font-size: 9.5pt; }
+  .voet { display: flex; gap: 8mm; align-items: flex-end; padding: 2.5mm 3.5mm 3mm; border-top: 1px solid #1d1d1b; font-size: 9.5pt; color: #444; }
+  .voet span:first-child { flex: 1; }
+  .lyn { width: 55mm; border-bottom: 1px solid #777; padding-bottom: 4mm; }
+  .lyn.kort { width: 32mm; }
 </style></head><body>
+<div class="bladkop"><h1>Paklyste</h1><span>Future Shop · ${e(vandag)} · ${bestellings.length} ${bestellings.length === 1 ? "bestelling" : "bestellings"}, ${boeke} ${boeke === 1 ? "boek" : "boeke"}</span></div>
 ${bestellings.map(bou_blok).join("")}
 <script>window.onload = function () { window.print(); };<\/script>
 </body></html>`;
