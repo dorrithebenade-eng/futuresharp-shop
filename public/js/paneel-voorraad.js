@@ -96,7 +96,7 @@
         <button type="button" class="kaart-aksie" data-soort="telling">Voorraadopname</button>
         <button type="button" class="kaart-aksie" data-soort="aanpassing">Voorraadaanpassing</button>
         <button type="button" class="kaart-aksie" data-soort="proef">Proefboeke</button>
-        <button type="button" class="kaart-aksie" id="vr-druk-knoppie">Drukbestellings</button>
+        <button type="button" class="kaart-aksie vr-druk-pil" id="vr-druk-knoppie">Drukkerbestellings</button>
         <button type="button" class="terug-skakel vr-bestellys-knoppie" id="vr-bestellys-knoppie">Herbestellys</button>
       </div>
       <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
@@ -111,7 +111,7 @@
       <p id="vr-status" class="vr-status" role="status"></p>
 
       <div id="vr-druk" class="vr-paneel" hidden>
-        <h3 class="vr-paneel-titel">Drukbestellings</h3>
+        <h3 class="vr-paneel-titel">Drukkerbestellings</h3>
         <p class="vr-paneel-hulp">Laai die drukker se kwotasie op sodra jy dit ontvang. Vanaf daardie oomblik tel die boeke as by die drukker en word hulle van Herbestel afgetrek. Laai die belastingfaktuur later op; dit word by sy kwotasie gehang en merk dit betaal.</p>
         <label class="vr-druk-oplaai">
           <span class="kaart-aksie">Laai kwotasie of faktuur op (PDF)</span>
@@ -168,7 +168,7 @@
           <tbody id="vr-lyf"><tr><td colspan="9" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
         </table>
       </div>
-      <p class="paneel-hulp-teks vr-voetnota">Op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − op hande − by drukker. Onbetaalde bestellings word nie gereserveer nie. Proefboeke is in voorraad, maar nie vir verkoop nie.</p>`;
+      <p class="paneel-hulp-teks vr-voetnota">Op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukkerbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − op hande − by drukker. Onbetaalde bestellings word nie gereserveer nie. Proefboeke is in voorraad, maar nie vir verkoop nie.</p>`;
 
     afd.querySelectorAll(".vr-aksies [data-soort]").forEach((k) => k.addEventListener("click", () => open_transaksie(k.dataset.soort)));
     $("#vr-kanselleer").addEventListener("click", sluit_transaksie);
@@ -221,7 +221,7 @@
     $("#vr-faktuur-veld").hidden = soort !== "ontvang";
     $("#vr-nota-etiket").textContent = soort === "aanpassing" ? "Rede" : "Nota";
     if (soort === "ontvang") {
-      $("#vr-transaksie-hulp").textContent = s.hulp + " Ontvangs teen 'n drukbestelling boek jy eerder onder Drukbestellings, sodat die uitstaande getal saam afneem.";
+      $("#vr-transaksie-hulp").textContent = s.hulp + " Ontvangs teen 'n drukkerbestelling boek jy eerder onder Drukkerbestellings, sodat die uitstaande getal saam afneem.";
     }
     $("#vr-nota").required = soort === "aanpassing";
     $("#vr-datum").value = vandag();
@@ -531,7 +531,7 @@
   function teken_druk_lys() {
     const lys = $("#vr-druk-lys");
     if (!DRUK.length) {
-      lys.innerHTML = `<p class="vr-grys">Nog geen drukbestellings nie.</p>`;
+      lys.innerHTML = `<p class="vr-grys">Nog geen drukkerbestellings nie.</p>`;
       return;
     }
     lys.innerHTML = DRUK.map((d) => {
@@ -688,6 +688,10 @@
     status.textContent = "Word gelees …";
     try {
       const dok = drukker_groep7.lees_groep7(await lees_pdf(lêer));
+      // Admin, afhaal, aflewering en die harde-band-toeslag is nie boeke
+      // nie: hulle verskyn nie op die lys nie en word nie gestoor nie.
+      dok.reels = dok.reels.filter((r) => !drukker_groep7.is_nie_boek(r));
+      if (!dok.reels.length) throw new Error("Geen boeke op hierdie dokument nie.");
       dok.reels.forEach((r) => (r.sleutel = stel_voor(r)));
       const by = dok.soort === "faktuur" ? stel_drukbestelling_voor(dok) : null;
       GELEES = { dok, lêer: lêer.name, hoort_by: by ? by.id : "" };
@@ -725,7 +729,7 @@
     const hoort = dok.soort === "faktuur"
       ? `<label class="vr-veld vr-veld-breed"><span>Hoort by</span>
           <select id="vr-dv-hoort" class="veld-invoer">
-            <option value="">Nuwe drukbestelling (geen kwotasie aangeteken nie)</option>
+            <option value="">Nuwe drukkerbestelling (geen kwotasie aangeteken nie)</option>
             ${DRUK.filter((d) => !d.faktuur).map((d) => `<option value="${e(d.id)}"${d.id === GELEES.hoort_by ? " selected" : ""}>Kwotasie ${e(d.kwotasie)} · ${datum_vertoon(d.kwotasie_datum)}${d.totaal_sent != null ? ` · ${rand(d.totaal_sent)}` : ""}</option>`).join("")}
           </select></label>`
       : "";
@@ -737,7 +741,7 @@
         <label class="vr-veld vr-druk-proef-veld"><input type="checkbox" id="vr-dv-proef"${GELEES.proef ? " checked" : ""}> <span>Proefboeke (in voorraad, nie vir verkoop nie)</span></label>
         <label class="vr-veld vr-veld-breed"><span>Nota</span><input type="text" id="vr-dv-nota" class="veld-invoer" maxlength="200" value="${e(GELEES.nota || (by && by.nota) || "")}"></label>
       </div>
-      <p class="vr-paneel-hulp">Koppel elke boek aan sy titel. Groep 7 se GD-kodes word onthou, dus hoef dit net een keer. Admin, afhaal en die harde-band-toeslag is nie boeke nie.</p>
+      <p class="vr-paneel-hulp">Koppel elke boek aan sy titel. Groep 7 se GD-kodes word onthou, dus hoef dit net een keer.</p>
       <table class="vr-invoer-tabel vr-dv-tabel">
         <thead><tr><th>Op die dokument</th><th class="vr-r">Aantal</th><th>Titel in voorraad</th></tr></thead>
         <tbody>${dok.reels.map((r, i) => `<tr>
@@ -747,7 +751,7 @@
         </tr>`).join("")}</tbody>
       </table>
       <div class="vr-knoppies">
-        <button type="submit" class="kaart-aksie">${dok.soort === "faktuur" && GELEES.hoort_by ? "Hang faktuur by kwotasie" : "Stoor drukbestelling"}</button>
+        <button type="submit" class="kaart-aksie">${dok.soort === "faktuur" && GELEES.hoort_by ? "Hang faktuur by kwotasie" : "Stoor drukkerbestelling"}</button>
         <button type="button" id="vr-dv-kanselleer" class="terug-skakel">Kanselleer</button>
       </div>`;
     vorm.hidden = false;

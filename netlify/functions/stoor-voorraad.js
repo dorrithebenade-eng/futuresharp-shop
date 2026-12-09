@@ -152,7 +152,7 @@ exports.handler = async (event, context) => {
     let d;
     if (invoer.id) {
       d = register.drukbestellings[invoer.id];
-      if (!d) return antwoord(404, "Drukbestelling nie gevind nie");
+      if (!d) return antwoord(404, "Drukkerbestelling nie gevind nie");
     } else {
       const id = crypto.randomBytes(6).toString("hex");
       d = register.drukbestellings[id] = { id, geskep_op: op, deur, betaal: false, gesluit: false, kwotasie: "", faktuur: "" };
@@ -183,7 +183,7 @@ exports.handler = async (event, context) => {
 
   const druk = invoer.id ? register.drukbestellings[invoer.id] : null;
   const druk_aksies = ["drukbestelling_betaal", "drukbestelling_ontvang", "drukbestelling_sluit", "drukbestelling_skrap"];
-  if (druk_aksies.includes(invoer.aksie) && !druk) return antwoord(404, "Drukbestelling nie gevind nie");
+  if (druk_aksies.includes(invoer.aksie) && !druk) return antwoord(404, "Drukkerbestelling nie gevind nie");
 
   if (invoer.aksie === "drukbestelling_betaal") {
     druk.betaal = !!invoer.betaal;
@@ -202,7 +202,7 @@ exports.handler = async (event, context) => {
   if (invoer.aksie === "drukbestelling_skrap") {
     const ontv = ontvang_per_drukbestelling(register)[druk.id] || {};
     if (Object.values(ontv).some((n) => n !== 0)) {
-      return antwoord(409, "Daar is reeds boeke teen hierdie drukbestelling ontvang. Skrap eers die ontvangs, of sluit die bestelling.");
+      return antwoord(409, "Daar is reeds boeke teen hierdie drukkerbestelling ontvang. Skrap eers die ontvangs, of sluit die bestelling.");
     }
     delete register.drukbestellings[druk.id];
     await stoor_register(register);

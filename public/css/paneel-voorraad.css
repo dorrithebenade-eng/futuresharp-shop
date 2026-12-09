@@ -238,6 +238,12 @@
 /* ---------- Drukbestellings (Desember 2026) ---------- */
 /* Sien paneel-voorraad.js en drukker-groep7.js. */
 
+/* Die Drukkerbestellings-knoppie is teal, nie koraal nie: dit is 'n eie
+   register by die drukker, nie nog 'n voorraadtransaksie nie. */
+.vr-aksies .kaart-aksie.vr-druk-pil { background: var(--teal); }
+.vr-aksies .kaart-aksie.vr-druk-pil:hover { background: #3A8679; }
+.vr-aksies .kaart-aksie.vr-druk-pil.vr-aktief { outline-color: var(--koraal); }
+
 .vr-druk-oplaai { display: inline-block; cursor: pointer; margin: 0 0 6px; }
 .vr-druk-oplaai .kaart-aksie { display: inline-block; margin: 0; }
 
