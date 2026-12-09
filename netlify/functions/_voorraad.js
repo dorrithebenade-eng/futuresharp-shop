@@ -36,6 +36,15 @@
 //   kodes: { [drukkerkode]: sleutel } — Groep 7 se vaste produkkode (GD2157)
 //   per voorraad-eenheid, een keer gekoppel en daarna self herken.
 //
+// NIE VIR VERKOOP NIE (9 Des 2026), ook in die register:
+//   nie_verkoop: { [id]: { id, naam, geskep_op, bewegings: [{ id, soort,
+//     aantal, datum, nota, op, deur, drukbestelling? }] } }
+//   Boeke wat nie in die winkel is nie: die Speel-Slim-kleurboeke, proef-
+//   kopieë. Hulle is NIE dieselfde produk as 'n winkeltitel nie (kleur teenoor
+//   grayscale), dus het hulle hul eie items en raak hulle nooit die winkel-
+//   voorraad nie. 'n Drukkerbestelling se reël kan na so 'n item verwys met
+//   sleutel "nv:<id>"; dit tel dan nie by "By drukker" nie.
+//
 // DIE BEREKENING (niks word by 'n bestelling self gestoor nie)
 //   Op die rak = die laaste telling
 //              + ontvangs en aanpassings ná daardie telling
@@ -66,6 +75,7 @@ async function laai_register() {
   const reg = r && typeof r === "object" && r.eenhede ? r : { eenhede: {} };
   if (!reg.drukbestellings || typeof reg.drukbestellings !== "object") reg.drukbestellings = {};
   if (!reg.kodes || typeof reg.kodes !== "object") reg.kodes = {};
+  if (!reg.nie_verkoop || typeof reg.nie_verkoop !== "object") reg.nie_verkoop = {};
   return reg;
 }
 
@@ -77,6 +87,13 @@ function ontvang_per_drukbestelling(register) {
       if (!bw.drukbestelling || (bw.soort !== "ontvang" && bw.soort !== "proef")) continue;
       const per = (uit[bw.drukbestelling] = uit[bw.drukbestelling] || {});
       per[sleutel] = (per[sleutel] || 0) + (Number(bw.aantal) || 0);
+    }
+  }
+  for (const [id, item] of Object.entries(register.nie_verkoop || {})) {
+    for (const bw of (item && item.bewegings) || []) {
+      if (!bw.drukbestelling) continue;
+      const per = (uit[bw.drukbestelling] = uit[bw.drukbestelling] || {});
+      per[`nv:${id}`] = (per[`nv:${id}`] || 0) + (Number(bw.aantal) || 0);
     }
   }
   return uit;
@@ -226,7 +243,7 @@ async function bereken_alles() {
   for (const d of drukbestellings) {
     if (d.proef || d.gesluit) continue;
     for (const r of d.reels) {
-      if (!r.sleutel || r.uitstaande <= 0) continue;
+      if (!r.sleutel || r.uitstaande <= 0 || String(r.sleutel).startsWith("nv:")) continue;
       (by_drukker[r.sleutel] = by_drukker[r.sleutel] || []).push({ id: d.id, kwotasie: d.kwotasie || d.faktuur, uitstaande: r.uitstaande });
     }
   }
@@ -373,7 +390,14 @@ async function bereken_alles() {
     ((a.stand === "ontvang" || a.stand === "gesluit") ? 1 : 0) - ((b.stand === "ontvang" || b.stand === "gesluit") ? 1 : 0) ||
     String(b.kwotasie_datum || b.faktuur_datum || "").localeCompare(String(a.kwotasie_datum || a.faktuur_datum || ""))
   );
-  return { eenhede: uit, drukbestellings, kodes: register.kodes };
+  const nie_verkoop = Object.values(register.nie_verkoop)
+    .map((it) => {
+      const bewegings = (it.bewegings || []).slice().sort((a, b) => effektief_op(a).localeCompare(effektief_op(b)));
+      return { id: it.id, naam: it.naam, aantal: bewegings.reduce((s, b) => s + (Number(b.aantal) || 0), 0), bewegings };
+    })
+    .filter((it) => it.bewegings.length || Object.values(register.drukbestellings).some((d) => (d.reels || []).some((r) => r.sleutel === `nv:${it.id}`)))
+    .sort((a, b) => a.naam.localeCompare(b.naam, "af"));
+  return { eenhede: uit, drukbestellings, kodes: register.kodes, nie_verkoop };
 }
 
 module.exports = { SOORTE, laai_register, stoor_register, bereken_voorraad, bereken_alles, geldige_sleutel, ontvang_per_drukbestelling };

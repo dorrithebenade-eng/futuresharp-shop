@@ -20,6 +20,13 @@
 //       Boek 'n ontvangs (of proefboeke) teen die drukbestelling.
 //   { aksie: "drukbestelling_sluit", id, gesluit }   die res kom nie / heropen
 //   { aksie: "drukbestelling_skrap", id }   net as niks daarvan ontvang is nie
+//   'n Reël se sleutel is 'n winkeltitel, "nv:<id>" (nie vir verkoop nie), of
+//   "nv-nuut" met naam: dan word 'n nuwe nie-vir-verkoop-item gemaak.
+//
+// Nie vir verkoop nie (9 Des 2026):
+//   { aksie: "nie_verkoop", datum, nota, rye: [{ id | naam, aantal }] }
+//       + of -; 'n ry met naam en sonder id maak 'n nuwe item.
+//   { aksie: "nie_verkoop_skrap", item, id }   haal een inskrywing weg
 
 const crypto = require("crypto");
 const { kry_gebruiker_en_kontroleer_rol } = require("./_rol-kontrole");
@@ -31,6 +38,7 @@ const heel = (v) => {
   return Number.isFinite(g) ? g : null;
 };
 const is_gd_kode = (k) => /^GD\d{2,8}$/i.test(String(k || "").trim());
+const is_nv = (s) => /^nv:[a-f0-9]{12}$/.test(String(s || ""));
 
 function geldige_datum(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return null;
@@ -60,6 +68,11 @@ exports.handler = async (event, context) => {
   const deur = String(gebruiker.email || "").trim().toLowerCase();
   const register = await laai_register();
   const eenheid = (sleutel) => (register.eenhede[sleutel] = register.eenhede[sleutel] || { minimum: 0, bewegings: [] });
+  const nuwe_nv = (naam) => {
+    const id = crypto.randomBytes(6).toString("hex");
+    register.nie_verkoop[id] = { id, naam: kort(naam, 120) || "Sonder naam", geskep_op: new Date().toISOString(), bewegings: [] };
+    return id;
+  };
 
   if (invoer.aksie === "bewegings") {
     const soort = String(invoer.soort || "");
@@ -127,8 +140,12 @@ exports.handler = async (event, context) => {
     const reels = [];
     for (const r of rye) {
       if (!r) continue;
-      const sleutel = r.sleutel ? String(r.sleutel) : null;
-      if (sleutel && !geldige_sleutel(sleutel)) return antwoord(400, "Ongeldige voorraad-eenheid");
+      let sleutel = r.sleutel ? String(r.sleutel) : null;
+      if (sleutel === "nv-nuut") {
+        if (!kort(r.naam, 120)) return antwoord(400, "Gee die nuwe item 'n naam");
+      } else if (sleutel && is_nv(sleutel)) {
+        if (!register.nie_verkoop[sleutel.slice(3)]) return antwoord(400, "Onbekende item (nie vir verkoop nie)");
+      } else if (sleutel && !geldige_sleutel(sleutel)) return antwoord(400, "Ongeldige voorraad-eenheid");
       const aantal = heel(r.aantal);
       if (aantal == null || aantal < 0 || aantal > 100000) return antwoord(400, "Ongeldige hoeveelheid");
       reels.push({
@@ -139,6 +156,7 @@ exports.handler = async (event, context) => {
         eenheidsprys_sent: heel(r.eenheidsprys_sent),
         bedrag_sent: heel(r.bedrag_sent),
         sleutel,
+        naam: sleutel === "nv-nuut" ? kort(r.naam, 120) : undefined,
       });
     }
     if (!reels.some((r) => r.sleutel && r.aantal > 0)) return antwoord(400, "Koppel minstens een reël aan 'n titel");
@@ -169,7 +187,18 @@ exports.handler = async (event, context) => {
     d.rekening_nr = kort(dok.rekening_nr, 20) || d.rekening_nr || "";
     d.klant = kort(dok.klant, 80) || d.klant || "";
     if (heel(dok.totaal_sent) != null) d.totaal_sent = heel(dok.totaal_sent);
-    d.proef = !!invoer.proef;
+    d.proef = false;
+    // Nuwe nie-vir-verkoop-items; twee reëls met dieselfde naam deel een item.
+    const nuut_per_naam = {};
+    for (const r of reels) {
+      if (r.sleutel !== "nv-nuut") continue;
+      const k = r.naam.toLowerCase();
+      const bestaande = Object.values(register.nie_verkoop).find((it) => it.naam.toLowerCase() === k);
+      nuut_per_naam[k] = nuut_per_naam[k] || (bestaande ? bestaande.id : nuwe_nv(r.naam));
+      r.sleutel = `nv:${nuut_per_naam[k]}`;
+      delete r.naam;
+    }
+    for (const r of reels) if (r.naam === undefined) delete r.naam;
     if (invoer.nota != null) d.nota = kort(invoer.nota, 200);
     d.reels = reels;
     d.bygewerk_op = op;
@@ -224,9 +253,11 @@ exports.handler = async (event, context) => {
     if (!geldig.length) return antwoord(400, "Geen hoeveelhede om te ontvang nie");
     const op = new Date().toISOString();
     for (const r of geldig) {
-      eenheid(r.sleutel).bewegings.push({
+      const doel = is_nv(r.sleutel) ? register.nie_verkoop[r.sleutel.slice(3)] : eenheid(r.sleutel);
+      if (!doel) continue;
+      doel.bewegings.push({
         id: crypto.randomBytes(6).toString("hex"),
-        soort: druk.proef ? "proef" : "ontvang",
+        soort: is_nv(r.sleutel) ? "ontvang" : druk.proef ? "proef" : "ontvang",
         aantal: r.aantal,
         datum,
         faktuur: druk.faktuur || druk.kwotasie || "",
@@ -238,6 +269,51 @@ exports.handler = async (event, context) => {
     }
     await stoor_register(register);
     return antwoord(200, { ok: true, gestoor: geldig.length });
+  }
+
+  // ---------- Nie vir verkoop nie ----------
+
+  if (invoer.aksie === "nie_verkoop") {
+    const datum = geldige_datum(invoer.datum);
+    if (!datum) return antwoord(400, "Ongeldige datum — verwag JJJJ-MM-DD");
+    const geldig = [];
+    for (const r of Array.isArray(invoer.rye) ? invoer.rye.slice(0, 200) : []) {
+      if (!r) continue;
+      const aantal = heel(r.aantal);
+      if (aantal == null || aantal === 0) continue;
+      if (Math.abs(aantal) > 100000) return antwoord(400, "Getal te groot");
+      if (r.id) {
+        if (!register.nie_verkoop[r.id]) return antwoord(400, "Onbekende item");
+        geldig.push({ id: r.id, aantal });
+      } else if (kort(r.naam, 120)) {
+        geldig.push({ naam: kort(r.naam, 120), aantal });
+      }
+    }
+    if (!geldig.length) return antwoord(400, "Geen getalle om te stoor nie");
+    const op = new Date().toISOString();
+    for (const r of geldig) {
+      const id = r.id || nuwe_nv(r.naam);
+      register.nie_verkoop[id].bewegings.push({
+        id: crypto.randomBytes(6).toString("hex"),
+        soort: r.id ? "aanpassing" : "begin",
+        aantal: r.aantal,
+        datum,
+        nota: kort(invoer.nota, 200),
+        op,
+        deur,
+      });
+    }
+    await stoor_register(register);
+    return antwoord(200, { ok: true, gestoor: geldig.length });
+  }
+
+  if (invoer.aksie === "nie_verkoop_skrap") {
+    const it = register.nie_verkoop[invoer.item];
+    const voor = it ? it.bewegings.length : 0;
+    if (it) it.bewegings = it.bewegings.filter((b) => b.id !== invoer.id);
+    if (!it || it.bewegings.length === voor) return antwoord(404, "Inskrywing nie gevind nie");
+    await stoor_register(register);
+    return antwoord(200, { ok: true });
   }
 
   return antwoord(400, "Onbekende aksie");

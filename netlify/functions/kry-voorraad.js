@@ -15,11 +15,11 @@ exports.handler = async (event, context) => {
     return { statusCode: 403, body: "Geen toegang nie — personeel- of voorraad-rol vereis" };
   }
   try {
-    const { eenhede, drukbestellings, kodes } = await bereken_alles();
+    const { eenhede, drukbestellings, kodes, nie_verkoop } = await bereken_alles();
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-      body: JSON.stringify({ eenhede, drukbestellings, kodes, opgestel_op: new Date().toISOString() }),
+      body: JSON.stringify({ eenhede, drukbestellings, kodes, nie_verkoop, opgestel_op: new Date().toISOString() }),
     };
   } catch (fout) {
     console.error("Kon nie die voorraad bereken nie:", fout);

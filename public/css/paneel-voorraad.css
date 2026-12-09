@@ -308,3 +308,19 @@
   .vr-tabel th.vr-r, .vr-tabel td.vr-r { width: 78px; white-space: normal; }
 }
 .vr-merk.vr-taal { white-space: nowrap; }
+
+/* ---------- Drie knoppies en Nie vir verkoop nie (9 Des 2026) ---------- */
+.vr-aksies-hulp { font-size: 12.5px; color: var(--grys-teks); margin: -6px 0 12px; line-height: 1.5; }
+.vr-aksies-hulp b { color: var(--swart, #222); font-weight: 600; }
+.vr-keuse-etiket { font-size: 12.5px; color: var(--grys-teks); align-self: center; margin-right: 2px; }
+.vr-druk-opskrif { font-size: 15px; margin: 18px 0 2px; }
+.vr-druk-opskrif:first-of-type { margin-top: 8px; }
+#vr-aanpas-keuse { margin: 4px 0 10px; }
+.vr-dv-nv-naam { display: block; width: 100%; margin: 6px 0 0; box-sizing: border-box; }
+.vr-nv-naam { width: 100%; box-sizing: border-box; margin: 0; }
+.vr-nv { max-width: 760px; margin: 26px 0 10px; }
+.vr-nv-titel { font-size: 16px; margin: 0 0 2px; }
+.vr-nv .vr-grys { font-size: 13px; margin: 0 0 8px; }
+.vr-invoer-tabel input.veld-invoer.vr-dv-nv-naam,
+.vr-invoer-tabel input.veld-invoer.vr-nv-naam { width: 100%; max-width: none; text-align: left; margin: 6px 0 0; }
+.vr-invoer-tabel input.veld-invoer.vr-nv-naam { margin: 0; }
