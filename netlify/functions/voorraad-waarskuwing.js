@@ -8,7 +8,8 @@
 // die drukker bestel nie (die koraal-rye in Voorraad). Die pos noem ook wat
 // reeds by die drukker bestel is en nog moet aankom.
 //
-// WIE KRY DIT: die outeurs van die titel, uit die outeurs-store (veld epos).
+// WIE KRY DIT: die outeurs van die titel, uit die outeurs-store
+// (kontak_inligting.epos).
 // 'n Gesamentlike boek (Dorrithé en Ignatius) gaan dus na albei; 'n boek van
 // een outeur net na daardie outeur. Het 'n outeur geen e-pos nie, gaan sy deel
 // na VOORRAAD_WAARSKU_AAN of ADMIN_EPOS. Geen adresse in die kode nie: die
@@ -48,7 +49,11 @@ exports.handler = async () => {
   const { eenhede } = await bereken_alles();
   const [produkte, outeurs] = await Promise.all([laai_alles("katalogus"), laai_alles("outeurs")]);
   const produk_per_slug = Object.fromEntries(produkte.filter((p) => p && p.slug).map((p) => [p.slug, p]));
-  const epos_per_outeur = Object.fromEntries(outeurs.map((o) => [o.outeur_id, String(o.epos || "").trim().toLowerCase()]));
+  // Die outeur se e-pos staan in kontak_inligting.epos (outeur-portaal).
+  const epos_per_outeur = Object.fromEntries(outeurs.map((o) => [
+    o.outeur_id,
+    String((o.kontak_inligting && o.kontak_inligting.epos) || o.epos || "").trim().toLowerCase(),
+  ]));
   const terugval = String(process.env.VOORRAAD_WAARSKU_AAN || process.env.ADMIN_EPOS || "").trim().toLowerCase();
 
   // Per ontvanger: { kort: [...], op_pad: [...] }
