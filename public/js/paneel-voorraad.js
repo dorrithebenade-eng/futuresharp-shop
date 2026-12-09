@@ -11,6 +11,9 @@
 //   Voorraadaanpassing  datum, rede, hoeveelheid per titel (+ of −)
 // DRIE KNOPPIES (9 Des 2026): Drukker (bestel, ontvang, herbestellys),
 // Voorraadopname, en Aanpassing (winkelvoorraad of nie vir verkoop nie).
+// TOEKENNING (9 Des 2026): Gereserveer tel net bestellings waaraan Dorrithé
+// self voorraad toegeken het (paneel-voorraad-toeken.js). Die kolom "Nie
+// toegeken" wys die res. Herbestel tel albei.
 // AANPASSING-KNOPPIE VERWYDER (9 Des 2026): op Dorrithé se versoek. Regstellings
 // gaan deur Voorraadopname. Die kode vir aanpassings bly, sodat ou aanpassings
 // steeds in die berekening en geskiedenis tel.
@@ -159,17 +162,18 @@
             <th>Titel (harde kopie)</th>
             <th class="vr-r">In voorraad</th>
             <th class="vr-r">Gereserveer</th>
+            <th class="vr-r">Nie toegeken</th>
             <th class="vr-r">Beskikbaar</th>
             <th class="vr-r">Onbetaal</th>
             <th class="vr-r">By drukker</th>
             <th class="vr-r">Herbestelvlak</th>
             <th class="vr-r">Herbestel</th>
           </tr></thead>
-          <tbody id="vr-lyf"><tr><td colspan="8" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
+          <tbody id="vr-lyf"><tr><td colspan="9" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
         </table>
       </div>
       <div id="vr-nv" class="vr-nv"></div>
-      <p class="paneel-hulp-teks vr-voetnota">In voorraad = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukkerbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − in voorraad − by drukker. Onbetaalde bestellings word nie gereserveer nie. Boeke nie vir verkoop nie staan in hul eie lys en tel nie by In voorraad nie.</p>`;
+      <p class="paneel-hulp-teks vr-voetnota">In voorraad = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings waaraan jy voorraad toegeken het, nog nie uitgereik nie. Nie toegeken = betaalde bestellings wat op jou besluit wag; ken toe onder Bestellings. Beskikbaar = in voorraad − gereserveer. By drukker = bestel in oop drukkerbestellings, nog nie ontvang nie. Herbestel = gereserveer + nie toegeken + herbestelvlak − in voorraad − by drukker. Onbetaalde bestellings word nie gereserveer nie. Boeke nie vir verkoop nie staan in hul eie lys en tel nie by In voorraad nie.</p>`;
 
     afd.querySelectorAll(".vr-aksies [data-soort]").forEach((k) => k.addEventListener("click", () => open_transaksie(k.dataset.soort)));
     $("#vr-kanselleer").addEventListener("click", sluit_transaksie);
@@ -367,8 +371,9 @@
     // Kleur van die ry: koraal = bestellings sonder genoeg voorraad; teal =
     // bestellings, voorraad dek dit; goud = voorraad sonder bestellings.
     const op_hande = r.op_rak || 0;
-    const stand = r.gereserveer > 0
-      ? (op_hande >= r.gereserveer ? "vr-stand-gedek" : "vr-stand-kort")
+    const in_bestellings = r.gereserveer + (r.nie_toegeken || 0);
+    const stand = in_bestellings > 0
+      ? (op_hande >= in_bestellings ? "vr-stand-gedek" : "vr-stand-kort")
       : (op_hande > 0 ? "vr-stand-voorraad" : "");
     return `
       <tr class="${stand} ${r.aktief ? "" : "vr-onaktief"}">
@@ -377,6 +382,7 @@
         </td>
         <td class="vr-r" data-l="In voorraad">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
         <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${oopmaak(r, r.gereserveer)}</td>
+        <td class="vr-r ${r.nie_toegeken > 0 ? "vr-kort" : ""}" data-l="Nie toegeken" title="${e((r.nie_toegeken_lys || []).map((x) => `${x.bestelnommer} (${x.aantal})`).join(", "))}">${oopmaak(r, r.nie_toegeken || 0)}</td>
         <td class="vr-r vr-vet ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${r.beskikbaar == null ? `<span class="vr-nul">–</span>` : nul(r.beskikbaar)}</td>
         <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${oopmaak(r, r.onbetaal)}</td>
         <td class="vr-r" data-l="By drukker" title="${e(drukker)}">${oopmaak(r, r.by_drukker || 0)}</td>
@@ -398,7 +404,8 @@
       ...r.gelewer.map((g) => ({ op: g.op, teks: `${datum_vertoon(g.op)} · Uitgereik ${e(g.bestelnommer)}: −${g.aantal}`, skrap: "" })),
     ].sort((a, b) => String(b.op).localeCompare(String(a.op)));
     const besonderhede = [
-      ...(r.reservasies.length ? [`<b>Gereserveer</b> (betaal, nog nie afgehandel nie): ${r.reservasies.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
+      ...((r.nie_toegeken_lys || []).length ? [`<b>Nie toegeken</b> (betaal, wag op jou besluit): ${r.nie_toegeken_lys.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
+      ...(r.reservasies.length ? [`<b>Gereserveer</b> (voorraad toegeken, nog nie afgehandel nie): ${r.reservasies.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
       ...(r.onbetaal_lys.length ? [`<b>Onbetaal</b> (wag vir betaling): ${r.onbetaal_lys.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
       ...((r.drukker_lys || []).length ? [`<b>By drukker</b>: ${r.drukker_lys.map((x) => `${e(x.kwotasie)} (${x.uitstaande})`).join("; ")}`] : []),
     ];
@@ -406,13 +413,13 @@
       (lyne.length
         ? `<ul class="vr-geskiedenis">${lyne.map((l) => `<li><span>${l.teks}</span>${l.skrap}</li>`).join("")}</ul>`
         : `<p class="vr-grys">Geen transaksies nie.</p>`);
-    return `<tr class="vr-geskiedenis-ry"><td colspan="8">${inhoud}</td></tr>`;
+    return `<tr class="vr-geskiedenis-ry"><td colspan="9">${inhoud}</td></tr>`;
   }
 
   function teken() {
     const lyf = $("#vr-lyf");
     if (!EENHEDE.length) {
-      lyf.innerHTML = `<tr><td colspan="8" class="stelsel-boodskap">Geen eie titels met harde kopieë in die katalogus nie.</td></tr>`;
+      lyf.innerHTML = `<tr><td colspan="9" class="stelsel-boodskap">Geen eie titels met harde kopieë in die katalogus nie.</td></tr>`;
       $("#vr-opsomming").innerHTML = "";
       return;
     }
@@ -434,7 +441,7 @@
       const toe = TOE_GROEPE.has(rek);
       const kort = rye.filter((r) => r.bestel > 0).length;
       const op_hande = rye.reduce((s, r) => s + (r.op_rak || 0), 0);
-      html.push(`<tr class="vr-groep"><td colspan="8">
+      html.push(`<tr class="vr-groep"><td colspan="9">
         <button type="button" class="vr-groep-knoppie" data-groep="${e(rek)}" aria-expanded="${!toe}">
           <span class="vr-groep-pyl">${toe ? "▸" : "▾"}</span>
           <span class="vr-groep-naam">${e(REKENING_NAAM(rek))}</span>
@@ -452,7 +459,8 @@
     const teël = (getal, etiket, klas = "") => `<div class="vr-teël ${klas}"><b>${getal}</b><span>${etiket}</span></div>`;
     $("#vr-opsomming").innerHTML = [
       teël(som((r) => r.op_rak), "boeke in voorraad"),
-      teël(som((r) => r.gereserveer), "boeke gereserveer vir betaalde bestellings"),
+      teël(som((r) => r.gereserveer), "boeke toegeken aan bestellings"),
+      teël(som((r) => r.nie_toegeken), "boeke in betaalde bestellings, nog nie toegeken nie", som((r) => r.nie_toegeken) ? "vr-teël-kort" : ""),
       teël(som((r) => r.onbetaal), "boeke in bestellings wat op betaling wag"),
       teël(som((r) => r.by_drukker), "boeke by die drukker, nog nie ontvang nie"),
       teël(te_herbestel, te_herbestel === 1 ? "titel om te herbestel" : "titels om te herbestel", te_herbestel ? "vr-teël-kort" : ""),
@@ -477,7 +485,7 @@
       if (!$("#vr-druk").hidden) teken_druk_lys();
     } catch (fout) {
       console.error("Kon nie die voorraad laai nie:", fout);
-      $("#vr-lyf").innerHTML = `<tr><td colspan="8" class="stelsel-boodskap">Kon nie die voorraad laai nie. Probeer weer.</td></tr>`;
+      $("#vr-lyf").innerHTML = `<tr><td colspan="9" class="stelsel-boodskap">Kon nie die voorraad laai nie. Probeer weer.</td></tr>`;
     }
   }
 
@@ -500,7 +508,7 @@
       const r = EENHEDE.find((x) => x.sleutel === inv.dataset.sleutel);
       if (r) {
         r.minimum = Math.max(0, Math.round(Number(inv.value || 0)));
-        r.bestel = Math.max(0, r.gereserveer + r.minimum - (r.op_rak || 0) - (r.by_drukker || 0));
+        r.bestel = Math.max(0, r.gereserveer + (r.nie_toegeken || 0) + r.minimum - (r.op_rak || 0) - (r.by_drukker || 0));
       }
       status.textContent = "Herbestelvlak gestoor.";
       teken();

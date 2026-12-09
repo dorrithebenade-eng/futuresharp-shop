@@ -36,7 +36,12 @@ async function laai_alles(store_naam) {
 function kort_bestellings(eenheid) {
   let beskikbaar = Math.max(0, eenheid.op_rak || 0) + (eenheid.by_drukker || 0);
   const uit = [];
-  const res = (eenheid.reservasies || []).slice().sort((a, b) => String(a.geskep_op).localeCompare(String(b.geskep_op)));
+  // Toegeken eerste, dan die wat nog op toekenning wag; elk die oudste eerste.
+  const oudste = (a, b) => String(a.geskep_op).localeCompare(String(b.geskep_op));
+  const res = [
+    ...(eenheid.reservasies || []).slice().sort(oudste),
+    ...(eenheid.nie_toegeken_lys || []).slice().sort(oudste),
+  ];
   for (const r of res) {
     const gedek = Math.min(beskikbaar, r.aantal);
     beskikbaar -= gedek;
@@ -64,7 +69,7 @@ exports.handler = async () => {
   };
 
   for (const eenheid of eenhede) {
-    const kort = Math.max(0, (eenheid.gereserveer || 0) - Math.max(0, eenheid.op_rak || 0) - (eenheid.by_drukker || 0));
+    const kort = Math.max(0, (eenheid.gereserveer || 0) + (eenheid.nie_toegeken || 0) - Math.max(0, eenheid.op_rak || 0) - (eenheid.by_drukker || 0));
     const op_pad = eenheid.by_drukker || 0;
     if (!kort && !op_pad) continue;
 

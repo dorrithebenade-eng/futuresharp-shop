@@ -270,6 +270,7 @@ async function bereken_alles() {
         rekening: rekening_van(p),
         aktief: p.aktief !== false && (hk_van(p).beskikbaar !== false),
         reservasies: [],
+        nie_toegeken_lys: [],
         onbetaal_lys: [],
         gelewer_lys: [],
       };
@@ -285,7 +286,7 @@ async function bereken_alles() {
         sleutel, produk_slug: slug, titel: (p && p.titel) || slug,
         item_naam: item_id ? item_name[item_id] || item_id : null,
         reeks: "", volgorde: 999, taal: "", rekening: rekening_van(p), aktief: false,
-        reservasies: [], onbetaal_lys: [], gelewer_lys: [],
+        reservasies: [], nie_toegeken_lys: [], onbetaal_lys: [], gelewer_lys: [],
       };
     }
     return eenhede[sleutel];
@@ -305,7 +306,10 @@ async function bereken_alles() {
       const e = kry_eenheid(sleutel);
       if (!e) continue;
       if (b.status === "Nuut" && op) e.gelewer_lys.push({ bestelnommer: b.bestelnommer, aantal, op });
-      else if (b.status === "Nuut") e.reservasies.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
+      // TOEKENNING (9 Des 2026): net 'n bestelling waaraan Dorrithé self
+      // voorraad toegeken het, is gereserveer. Die res wag op haar besluit.
+      else if (b.status === "Nuut" && b.voorraad_toegeken) e.reservasies.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op, toegeken_op: b.voorraad_toegeken.op });
+      else if (b.status === "Nuut") e.nie_toegeken_lys.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
       else if (b.status === "Wag vir betaling") e.onbetaal_lys.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
     }
   }
@@ -342,12 +346,13 @@ async function bereken_alles() {
       }
     }
     const gereserveer = e.reservasies.reduce((s, r) => s + r.aantal, 0);
+    const nie_toegeken = e.nie_toegeken_lys.reduce((s, r) => s + r.aantal, 0);
     const onbetaal = e.onbetaal_lys.reduce((s, r) => s + r.aantal, 0);
     const minimum = Math.max(0, Math.round(Number(reg.minimum) || 0));
     const rak_vir_som = op_rak == null ? 0 : op_rak;
     const drukker_lys = by_drukker[e.sleutel] || [];
     const by_drukker_som = drukker_lys.reduce((s, d) => s + d.uitstaande, 0);
-    const vertoon = e.aktief || gereserveer > 0 || onbetaal > 0 || getel || by_drukker_som > 0 || proefboeke !== 0;
+    const vertoon = e.aktief || gereserveer > 0 || nie_toegeken > 0 || onbetaal > 0 || getel || by_drukker_som > 0 || proefboeke !== 0;
     if (!vertoon) continue;
     uit.push({
       sleutel: e.sleutel,
@@ -363,14 +368,17 @@ async function bereken_alles() {
       getel,
       op_rak,
       gereserveer,
+      nie_toegeken,
       onbetaal,
       beskikbaar: op_rak == null ? null : op_rak - gereserveer,
       minimum,
       by_drukker: by_drukker_som,
       drukker_lys,
       proefboeke,
-      bestel: Math.max(0, gereserveer + minimum - rak_vir_som - by_drukker_som),
+      // Herbestel tel ook die betaalde bestellings wat nog nie toegeken is nie.
+      bestel: Math.max(0, gereserveer + nie_toegeken + minimum - rak_vir_som - by_drukker_som),
       reservasies: e.reservasies,
+      nie_toegeken_lys: e.nie_toegeken_lys,
       onbetaal_lys: e.onbetaal_lys,
       gelewer: e.gelewer_lys.filter((g) => g.afgetrek),
       bewegings: alle_bewegings,

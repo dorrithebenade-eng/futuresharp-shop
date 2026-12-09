@@ -332,7 +332,7 @@
    die etiket klein bo die getal. */
 @media (min-width: 641px) {
   .vr-tabel-houer .vr-tabel th.vr-r, .vr-tabel-houer .vr-tabel td.vr-r { width: 96px; white-space: nowrap; padding-left: 6px; padding-right: 10px; }
-  .vr-tabel-houer .vr-tabel th.vr-r:nth-child(7), .vr-tabel-houer .vr-tabel td.vr-r[data-l="Herbestelvlak"] { width: 108px; }
+  .vr-tabel-houer .vr-tabel th.vr-r:nth-child(8), .vr-tabel-houer .vr-tabel td.vr-r[data-l="Herbestelvlak"] { width: 108px; }
 }
 @media (max-width: 640px) {
   .vr-tabel-houer .vr-tabel tr:not(.vr-groep):not(.vr-geskiedenis-ry) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; padding: 10px 12px 10px 16px; }
