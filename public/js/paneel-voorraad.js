@@ -214,6 +214,8 @@
       if (!k) return;
       KEUSE = k.dataset.keuse;
       teken();
+      // Die Drukker-venster volg die gekose outeur (9 Des 2026).
+      if (!$("#vr-druk").hidden) teken_bestellys();
     });
     $("#vr-lyf").addEventListener("change", hanteer_herbestelvlak);
     $("#vr-lyf").addEventListener("click", hanteer_klik);
@@ -511,6 +513,7 @@
         r.bestel = Math.max(0, r.gereserveer + (r.nie_toegeken || 0) + r.minimum - (r.op_rak || 0) - (r.by_drukker || 0));
       }
       status.textContent = "Herbestelvlak gestoor.";
+      if (!$("#vr-druk").hidden) teken_bestellys();
       teken();
     } catch (fout) {
       status.textContent = "Kon nie die herbestelvlak stoor nie: " + (fout.message || fout);
