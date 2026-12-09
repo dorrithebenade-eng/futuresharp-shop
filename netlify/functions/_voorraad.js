@@ -302,10 +302,14 @@ async function bereken_alles() {
       }
     }
     const op = afgehandel_op(b);
+    // 'n Handbestelling wat nog nie betaal is nie, tel as onbetaal: 'n boek is
+    // eers gereserveer as dit betaal en toegeken is (9 Des 2026).
+    const onbetaalde_hand = !!(b.paystack && b.paystack.buite_winkel && !b.paystack.geverifieer);
     for (const [sleutel, aantal] of Object.entries(per_eenheid)) {
       const e = kry_eenheid(sleutel);
       if (!e) continue;
-      if (b.status === "Nuut" && op) e.gelewer_lys.push({ bestelnommer: b.bestelnommer, aantal, op });
+      if (onbetaalde_hand && !op) e.onbetaal_lys.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op });
+      else if (b.status === "Nuut" && op) e.gelewer_lys.push({ bestelnommer: b.bestelnommer, aantal, op });
       // TOEKENNING (9 Des 2026): net 'n bestelling waaraan Dorrithé self
       // voorraad toegeken het, is gereserveer. Die res wag op haar besluit.
       else if (b.status === "Nuut" && b.voorraad_toegeken) e.reservasies.push({ bestelnommer: b.bestelnommer, aantal, geskep_op: b.geskep_op, toegeken_op: b.voorraad_toegeken.op });

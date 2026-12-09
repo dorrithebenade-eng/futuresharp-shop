@@ -68,7 +68,10 @@
     </div>`;
   }
 
-  const oop = (b) => b && b.status === "Nuut" && b.bevat_harde_kopie && !(b.versending && b.versending.gestuur === true);
+  // Net betaalde bestellings kry voorraad: 'n handbestelling wat nog nie
+  // betaal is nie, kry eers die knoppie ná "Merk betaal".
+  const oop = (b) => b && b.status === "Nuut" && b.bevat_harde_kopie && !(b.versending && b.versending.gestuur === true)
+    && !(b.paystack && b.paystack.buite_winkel && !b.paystack.geverifieer);
 
   function reël(b) {
     const nr = e(b.bestelnommer);
