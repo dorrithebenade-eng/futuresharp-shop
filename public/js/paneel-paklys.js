@@ -107,10 +107,18 @@
     return `<!DOCTYPE html><html lang="af"><head><meta charset="utf-8">
 <title>Paklyste ${e(vandag)}</title>
 <style>
-  @page { size: A4; margin: 20mm 20mm 22mm; }
+  /* KANTLYNE (9 Des 2026): nie via @page nie. As die drukvenster se
+     kantlyne op "Geen" staan, ignoreer Chrome @page se kantlyne en loop die
+     druk tot op die rand. Die kante kom dus van die body se padding, en bo en
+     onder van 'n tabel se thead/tfoot, wat Chrome op elke bladsy herhaal. */
+  @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
-  body { font-family: Arial, Helvetica, sans-serif; color: #1d1d1b; margin: 0; font-size: 11pt; }
-  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 20mm; } }
+  body { font-family: Arial, Helvetica, sans-serif; color: #1d1d1b; margin: 0; padding: 0 20mm; font-size: 11pt; }
+  @media screen { body { max-width: 210mm; margin: 0 auto; } }
+  .rand { width: 100%; border-collapse: collapse; }
+  .rand > thead > tr > td, .rand > tfoot > tr > td, .rand > tbody > tr > td { padding: 0; }
+  .rand-bo { height: 20mm; }
+  .rand-onder { height: 22mm; }
   .bladkop { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1d1d1b; padding-bottom: 3mm; margin-bottom: 5mm; }
   .bladkop h1 { font-size: 15pt; margin: 0; }
   .bladkop span { font-size: 9.5pt; color: #555; }
@@ -134,8 +142,10 @@
   .lyn { width: 55mm; border-bottom: 1px solid #777; padding-bottom: 4mm; }
   .lyn.kort { width: 32mm; }
 </style></head><body>
+<table class="rand"><thead><tr><td><div class="rand-bo"></div></td></tr></thead><tfoot><tr><td><div class="rand-onder"></div></td></tr></tfoot><tbody><tr><td>
 <div class="bladkop"><h1>Paklyste</h1><span>Future Shop · ${e(vandag)} · ${bestellings.length} ${bestellings.length === 1 ? "bestelling" : "bestellings"}, ${boeke} ${boeke === 1 ? "boek" : "boeke"}</span></div>
 ${bestellings.map(bou_blok).join("")}
+</td></tr></tbody></table>
 <script>window.onload = function () { window.print(); };<\/script>
 </body></html>`;
   }
