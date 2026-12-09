@@ -676,12 +676,16 @@
             <label class="vr-veld vr-veld-breed"><span>Nota</span><input type="text" name="nota" class="veld-invoer" maxlength="200" placeholder="bv. eerste deel afgehaal"></label>
           </div>` : ""}
         <div class="vr-knoppies">
+          ${/* "Sluit (res kom nie)" is verwyder (9 Des 2026): Groep 7 lewer die
+               hele bestelling. Ontbreek of beskadig 'n boek, ontvang die volle
+               getal en skryf dit af met Voorraadaanpassing. "Heropen" bly net
+               vir 'n bestelling wat reeds gesluit is. */ ""}
           ${oop
             ? `<button type="submit" class="kaart-aksie">Boek ontvangs</button>
                <button type="button" class="terug-skakel" data-druk="ontvang-toe">Kanselleer</button>`
             : `${kan_ontvang ? `<button type="button" class="kaart-aksie" data-druk="ontvang">Ontvang</button>` : ""}
                <button type="button" class="terug-skakel" data-druk="betaal">${d.betaal ? "Merk onbetaal" : "Merk betaal"}</button>
-               ${d.stand !== "ontvang" ? `<button type="button" class="terug-skakel" data-druk="sluit">${d.gesluit ? "Heropen" : "Sluit (res kom nie)"}</button>` : ""}
+               ${d.gesluit ? `<button type="button" class="terug-skakel" data-druk="sluit">Heropen</button>` : ""}
                ${d.ontvang_totaal === 0 ? `<button type="button" class="terug-skakel vr-skrap" data-druk="skrap">Skrap</button>` : ""}`}
         </div>
       </form>`;
