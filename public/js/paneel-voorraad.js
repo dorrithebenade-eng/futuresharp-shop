@@ -182,7 +182,7 @@
       if (g.target.closest("#vr-dv-kanselleer")) sluit_dokument();
     });
     $("#vr-druk-vorm").addEventListener("change", (g) => {
-      if (g.target.id === "vr-dv-hoort") teken_dokument_vorm(true);
+      if (g.target.id === "vr-dv-hoort" || g.target.classList.contains("vr-dv-eenheid")) teken_dokument_vorm(true);
     });
     $("#vr-druk-lys").addEventListener("click", hanteer_druk_klik);
     $("#vr-druk-lys").addEventListener("submit", boek_druk_ontvang);
@@ -299,6 +299,14 @@
     return Number(v) === 0 ? `<span class="vr-nul">0</span>` : getal(v);
   }
 
+  // 'n Getal groter as 0 is 'n knoppie wat dieselfde uitvou as die titel:
+  // daar staan die bestelnommers en drukkerbestellings agter die getal.
+  // ('n title-wenk alleen werk nie op 'n foon nie en is maklik om te mis.)
+  function oopmaak(r, v) {
+    if (!(Number(v) > 0)) return nul(v);
+    return `<button type="button" class="vr-geskiedenis-knoppie vr-getal-knoppie" data-sleutel="${e(r.sleutel)}" title="Wys die bestellings">${v}</button>`;
+  }
+
   function bou_ry(r) {
     const kort = r.beskikbaar != null && r.beskikbaar < 0;
     const oop = OOP_GESKIEDENIS.has(r.sleutel);
@@ -317,10 +325,10 @@
           <button type="button" class="vr-geskiedenis-knoppie vr-titel-knoppie" data-sleutel="${e(r.sleutel)}" aria-expanded="${oop}" title="${oop ? "Versteek transaksies" : "Wys transaksies"}">${e(r.titel)}${r.item_naam ? ` · <span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</button>${r.aktief ? "" : ` <span class="vr-merk">onaktief</span>`}
         </td>
         <td class="vr-r" data-l="Op hande">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
-        <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${nul(r.gereserveer)}</td>
+        <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${oopmaak(r, r.gereserveer)}</td>
         <td class="vr-r vr-vet ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${r.beskikbaar == null ? `<span class="vr-nul">–</span>` : nul(r.beskikbaar)}</td>
-        <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${nul(r.onbetaal)}</td>
-        <td class="vr-r" data-l="By drukker" title="${e(drukker)}">${nul(r.by_drukker || 0)}</td>
+        <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${oopmaak(r, r.onbetaal)}</td>
+        <td class="vr-r" data-l="By drukker" title="${e(drukker)}">${oopmaak(r, r.by_drukker || 0)}</td>
         <td class="vr-r" data-l="Herbestelvlak"><input type="number" class="veld-invoer vr-herbestelvlak" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" placeholder="0" data-sleutel="${e(r.sleutel)}" aria-label="Herbestelvlak vir ${e(r.naam)}"></td>
         <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Herbestel">${nul(r.bestel)}</td>
         <td class="vr-r" data-l="Proefboeke">${nul(r.proefboeke || 0)}</td>
@@ -339,9 +347,15 @@
       })),
       ...r.gelewer.map((g) => ({ op: g.op, teks: `${datum_vertoon(g.op)} · Uitgereik ${e(g.bestelnommer)}: −${g.aantal}`, skrap: "" })),
     ].sort((a, b) => String(b.op).localeCompare(String(a.op)));
-    const inhoud = lyne.length
-      ? `<ul class="vr-geskiedenis">${lyne.map((l) => `<li><span>${l.teks}</span>${l.skrap}</li>`).join("")}</ul>`
-      : `<p class="vr-grys">Geen transaksies nie.</p>`;
+    const besonderhede = [
+      ...(r.reservasies.length ? [`<b>Gereserveer</b> (betaal, nog nie afgehandel nie): ${r.reservasies.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
+      ...(r.onbetaal_lys.length ? [`<b>Onbetaal</b> (wag vir betaling): ${r.onbetaal_lys.map((x) => `${e(x.bestelnommer)} (${x.aantal}) · ${datum_vertoon(x.geskep_op)}`).join("; ")}`] : []),
+      ...((r.drukker_lys || []).length ? [`<b>By drukker</b>: ${r.drukker_lys.map((x) => `${e(x.kwotasie)} (${x.uitstaande})`).join("; ")}`] : []),
+    ];
+    const inhoud = (besonderhede.length ? `<ul class="vr-geskiedenis vr-besonderhede">${besonderhede.map((t) => `<li><span>${t}</span></li>`).join("")}</ul>` : "") +
+      (lyne.length
+        ? `<ul class="vr-geskiedenis">${lyne.map((l) => `<li><span>${l.teks}</span>${l.skrap}</li>`).join("")}</ul>`
+        : `<p class="vr-grys">Geen transaksies nie.</p>`);
     return `<tr class="vr-geskiedenis-ry"><td colspan="9">${inhoud}</td></tr>`;
   }
 
@@ -703,10 +717,36 @@
     }
   }
 
+  // HELE REEKS. Groep 7 sit soms 'n hele reeks op een reël, bv. "Afrikaans
+  // grayscale" vir al agt Speel-Slim-boeke. So 'n reël word aan die reeks
+  // gekoppel; die aantal geld dan PER TITEL, en by die stoor word dit een
+  // reël per titel.
+  function reekse() {
+    const per = {};
+    for (const r of EENHEDE) {
+      if (!r.reeks) continue;
+      const k = `reeks:${r.reeks}|${r.taal || ""}`;
+      (per[k] = per[k] || []).push(r);
+    }
+    return Object.entries(per)
+      .filter(([, rye]) => rye.length > 1)
+      .map(([waarde, rye]) => ({ waarde, rye, naam: `${reeks_naam(rye)} (${rye.length} titels)` }));
+  }
+  function reeks_naam(rye) {
+    const taal = { af: "Afrikaans", en: "Engels" }[String(rye[0].taal || "").toLowerCase()] || rye[0].taal || "";
+    const reeks = String(rye[0].reeks || "").replace(/-/g, " ");
+    return `${reeks.charAt(0).toUpperCase()}${reeks.slice(1)}${taal ? `, ${taal}` : ""}`;
+  }
+  const titels_van_reeks = (waarde) => (reekse().find((x) => x.waarde === waarde) || { rye: [] }).rye;
+
   function eenheid_opsies(gekies) {
     const groepe = {};
     for (const r of EENHEDE) (groepe[r.rekening || "Onbekend"] = groepe[r.rekening || "Onbekend"] || []).push(r);
-    return `<option value="">— Nie voorraad nie —</option>` + Object.entries(groepe).map(([rek, rye]) =>
+    const rs = reekse();
+    return `<option value="">— Nie voorraad nie —</option>` +
+      (rs.length ? `<optgroup label="Hele reeks (aantal per titel)">${rs.map((x) =>
+        `<option value="${e(x.waarde)}"${x.waarde === gekies ? " selected" : ""}>${e(x.naam)}</option>`).join("")}</optgroup>` : "") +
+      Object.entries(groepe).map(([rek, rye]) =>
       `<optgroup label="${e(REKENING_NAAM(rek))}">${rye.map((r) =>
         `<option value="${e(r.sleutel)}"${r.sleutel === gekies ? " selected" : ""}>${e(r.naam)}</option>`).join("")}</optgroup>`
     ).join("");
@@ -719,7 +759,8 @@
     if (!GELEES) { vorm.hidden = true; vorm.innerHTML = ""; return; }
     const { dok } = GELEES;
     if (herteken) {
-      GELEES.hoort_by = $("#vr-dv-hoort").value;
+      const hoort = $("#vr-dv-hoort");
+      if (hoort) GELEES.hoort_by = hoort.value;
       lees_vorm_in();
     }
     const by = DRUK.find((d) => d.id === GELEES.hoort_by) || null;
@@ -747,7 +788,7 @@
         <tbody>${dok.reels.map((r, i) => `<tr>
           <td><b>${e(r.kode)}</b> ${e(r.beskrywing)}${r.afdeling ? `<span class="vr-druk-besk">${e(r.afdeling)}</span>` : ""}</td>
           <td class="vr-r" data-l="Aantal"><input type="number" class="veld-invoer vr-invoer" min="0" step="1" inputmode="numeric" data-i="${i}" data-veld="aantal" value="${r.aantal}"></td>
-          <td data-l="Titel"><select class="veld-invoer vr-dv-eenheid" data-i="${i}" data-veld="sleutel">${eenheid_opsies(r.sleutel)}</select></td>
+          <td data-l="Titel"><select class="veld-invoer vr-dv-eenheid" data-i="${i}" data-veld="sleutel">${eenheid_opsies(r.sleutel)}</select>${String(r.sleutel || "").startsWith("reeks:") ? `<span class="vr-druk-besk">Die aantal geld per titel: ${titels_van_reeks(r.sleutel).length} titels × ${r.aantal} = ${titels_van_reeks(r.sleutel).length * r.aantal} boeke.</span>` : ""}</td>
         </tr>`).join("")}</tbody>
       </table>
       <div class="vr-knoppies">
@@ -795,10 +836,13 @@
         dokument: { soort: dok.soort, nommer: dok.nommer, datum: dok.datum, rekening_nr: dok.rekening_nr, klant: dok.klant, totaal_sent: dok.totaal_sent },
         proef: !!GELEES.proef,
         nota: GELEES.nota || "",
-        reels: dok.reels.map((r) => ({
-          kode: r.kode, beskrywing: r.beskrywing, afdeling: r.afdeling, aantal: r.aantal,
-          eenheidsprys_sent: r.eenheidsprys_sent, bedrag_sent: r.bedrag_sent, sleutel: r.sleutel || null,
-        })),
+        reels: dok.reels.flatMap((r) => {
+          const basis = { kode: r.kode, beskrywing: r.beskrywing, afdeling: r.afdeling, eenheidsprys_sent: r.eenheidsprys_sent, bedrag_sent: r.bedrag_sent };
+          if (String(r.sleutel || "").startsWith("reeks:")) {
+            return titels_van_reeks(r.sleutel).map((t) => Object.assign({}, basis, { aantal: r.aantal, sleutel: t.sleutel }));
+          }
+          return [Object.assign({}, basis, { aantal: r.aantal, sleutel: r.sleutel || null })];
+        }),
       });
       status.textContent = `${dok.soort === "faktuur" ? "Faktuur" : "Kwotasie"} ${dok.nommer} gestoor.`;
       GELEES = null;

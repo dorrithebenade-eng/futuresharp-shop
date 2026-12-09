@@ -273,3 +273,8 @@
   .vr-dv-tabel tr { grid-template-columns: 1fr; }
   .vr-dv-tabel select.veld-invoer { min-width: 0; }
 }
+
+/* Getalle wat uitvou (Gereserveer, Onbetaal, By drukker). */
+.vr-getal-knoppie { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.vr-getal-knoppie:hover { color: var(--teal); }
+.vr-besonderhede { margin-bottom: 8px; }
