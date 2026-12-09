@@ -410,25 +410,63 @@ async function bereken_alles() {
     .filter((it) => it.bewegings.length || Object.values(register.drukbestellings).some((d) => (d.reels || []).some((r) => r.sleutel === `nv:${it.id}`)))
     .sort((a, b) => a.naam.localeCompare(b.naam, "af"));
   // STAND PER BESTELLING (9 Des 2026). Waar elke boek van 'n oop, betaalde
-  // bestelling vandaan kom: die rak, die drukker, of nog te bestel. Die rak
-  // en dan die drukker word eers aan die toegekende bestellings gegee, elk
-  // die oudste eerste, en dan aan die bestellings wat nog nie toegeken is nie.
+  // bestelling vandaan kom: die rak, die drukker, of nog te bestel.
+  // VOLGORDE (besluit Dorrithé): toegekende bestellings eerste, dan die wat
+  // nog nie toegeken is nie, elk die oudste eerste.
+  //   Rondte 1: die eerste bestelling wat VOLLEDIG uit die rak afgehandel kan
+  //             word, kry sy boeke eerste; so ook die volgende, ensovoorts.
+  //   Rondte 2: wat op die rak oorbly, gaan in volgorde na die res; daarna die
+  //             drukker se boeke; wat dan nog kort, moet bestel word.
   const per_bestelling = {};
   const oudste = (a, b) => String(a.geskep_op).localeCompare(String(b.geskep_op));
+  const rak_oor = {};
+  const drukker_oor = {};
+  const kwotasies_van = {};
+  const naam_van = {};
+  const bestellings_lyne = {}; // nr -> { toegeken, geskep_op, lyne: [{ sleutel, aantal }] }
   for (const e of uit) {
-    let rak = Math.max(0, e.op_rak || 0);
-    let drukker = e.by_drukker || 0;
-    const kwotasies = (e.drukker_lys || []).map((d) => d.kwotasie).filter(Boolean);
-    const lys = [...e.reservasies.slice().sort(oudste), ...e.nie_toegeken_lys.slice().sort(oudste)];
-    for (const r of lys) {
-      let oor = r.aantal;
-      const van_rak = Math.min(rak, oor); rak -= van_rak; oor -= van_rak;
-      const van_drukker = Math.min(drukker, oor); drukker -= van_drukker; oor -= van_drukker;
-      (per_bestelling[r.bestelnommer] = per_bestelling[r.bestelnommer] || []).push({
-        sleutel: e.sleutel, naam: e.naam, aantal: r.aantal,
-        rak: van_rak, drukker: van_drukker, kort: oor, kwotasies: van_drukker ? kwotasies : [],
-      });
+    rak_oor[e.sleutel] = Math.max(0, e.op_rak || 0);
+    drukker_oor[e.sleutel] = e.by_drukker || 0;
+    kwotasies_van[e.sleutel] = (e.drukker_lys || []).map((d) => d.kwotasie).filter(Boolean);
+    naam_van[e.sleutel] = e.naam;
+    for (const [lys, toegeken] of [[e.reservasies, true], [e.nie_toegeken_lys, false]]) {
+      for (const r of lys) {
+        const b = (bestellings_lyne[r.bestelnommer] = bestellings_lyne[r.bestelnommer] || { toegeken, geskep_op: r.geskep_op, lyne: [] });
+        b.lyne.push({ sleutel: e.sleutel, aantal: r.aantal });
+      }
     }
+  }
+  const volgorde = Object.entries(bestellings_lyne)
+    .sort(([, a], [, b]) => (a.toegeken === b.toegeken ? 0 : a.toegeken ? -1 : 1) || oudste(a, b));
+  const toewysing = {}; // nr -> { sleutel: { rak, drukker, kort } }
+  // Rondte 1: volledig uit die rak.
+  for (const [nr, b] of volgorde) {
+    if (!b.lyne.every((l) => l.aantal <= rak_oor[l.sleutel])) continue;
+    toewysing[nr] = {};
+    for (const l of b.lyne) {
+      rak_oor[l.sleutel] -= l.aantal;
+      toewysing[nr][l.sleutel] = { rak: l.aantal, drukker: 0, kort: 0 };
+    }
+  }
+  // Rondte 2: die res.
+  for (const [nr, b] of volgorde) {
+    if (toewysing[nr]) continue;
+    toewysing[nr] = {};
+    for (const l of b.lyne) {
+      let oor = l.aantal;
+      const van_rak = Math.min(rak_oor[l.sleutel], oor); rak_oor[l.sleutel] -= van_rak; oor -= van_rak;
+      const van_drukker = Math.min(drukker_oor[l.sleutel], oor); drukker_oor[l.sleutel] -= van_drukker; oor -= van_drukker;
+      toewysing[nr][l.sleutel] = { rak: van_rak, drukker: van_drukker, kort: oor };
+    }
+  }
+  for (const [nr, b] of volgorde) {
+    per_bestelling[nr] = b.lyne.map((l) => {
+      const t = toewysing[nr][l.sleutel];
+      return {
+        sleutel: l.sleutel, naam: naam_van[l.sleutel], aantal: l.aantal,
+        rak: t.rak, drukker: t.drukker, kort: t.kort, kwotasies: t.drukker ? kwotasies_van[l.sleutel] : [],
+      };
+    });
   }
 
   return { eenhede: uit, drukbestellings, kodes: register.kodes, nie_verkoop, per_bestelling };
