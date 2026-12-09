@@ -10,16 +10,16 @@ exports.handler = async (event, context) => {
     return { statusCode: 405, body: "Metode nie toegelaat nie" };
   }
   // ROL "voorraad" (8 Des 2026): Ignatius kry Voorraad sonder personeel.
-  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "voorraad"]);
+  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "voorraad", "bestellings"]);
   if (!gebruiker) {
-    return { statusCode: 403, body: "Geen toegang nie — personeel- of voorraad-rol vereis" };
+    return { statusCode: 403, body: "Geen toegang nie — personeel-, voorraad- of bestellings-rol vereis" };
   }
   try {
-    const { eenhede, drukbestellings, kodes, nie_verkoop } = await bereken_alles();
+    const { eenhede, drukbestellings, kodes, nie_verkoop, per_bestelling } = await bereken_alles();
     return {
       statusCode: 200,
       headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
-      body: JSON.stringify({ eenhede, drukbestellings, kodes, nie_verkoop, opgestel_op: new Date().toISOString() }),
+      body: JSON.stringify({ eenhede, drukbestellings, kodes, nie_verkoop, per_bestelling, opgestel_op: new Date().toISOString() }),
     };
   } catch (fout) {
     console.error("Kon nie die voorraad bereken nie:", fout);

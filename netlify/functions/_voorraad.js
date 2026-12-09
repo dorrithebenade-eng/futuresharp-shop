@@ -405,7 +405,29 @@ async function bereken_alles() {
     })
     .filter((it) => it.bewegings.length || Object.values(register.drukbestellings).some((d) => (d.reels || []).some((r) => r.sleutel === `nv:${it.id}`)))
     .sort((a, b) => a.naam.localeCompare(b.naam, "af"));
-  return { eenhede: uit, drukbestellings, kodes: register.kodes, nie_verkoop };
+  // STAND PER BESTELLING (9 Des 2026). Waar elke boek van 'n oop, betaalde
+  // bestelling vandaan kom: die rak, die drukker, of nog te bestel. Die rak
+  // en dan die drukker word eers aan die toegekende bestellings gegee, elk
+  // die oudste eerste, en dan aan die bestellings wat nog nie toegeken is nie.
+  const per_bestelling = {};
+  const oudste = (a, b) => String(a.geskep_op).localeCompare(String(b.geskep_op));
+  for (const e of uit) {
+    let rak = Math.max(0, e.op_rak || 0);
+    let drukker = e.by_drukker || 0;
+    const kwotasies = (e.drukker_lys || []).map((d) => d.kwotasie).filter(Boolean);
+    const lys = [...e.reservasies.slice().sort(oudste), ...e.nie_toegeken_lys.slice().sort(oudste)];
+    for (const r of lys) {
+      let oor = r.aantal;
+      const van_rak = Math.min(rak, oor); rak -= van_rak; oor -= van_rak;
+      const van_drukker = Math.min(drukker, oor); drukker -= van_drukker; oor -= van_drukker;
+      (per_bestelling[r.bestelnommer] = per_bestelling[r.bestelnommer] || []).push({
+        sleutel: e.sleutel, naam: e.naam, aantal: r.aantal,
+        rak: van_rak, drukker: van_drukker, kort: oor, kwotasies: van_drukker ? kwotasies : [],
+      });
+    }
+  }
+
+  return { eenhede: uit, drukbestellings, kodes: register.kodes, nie_verkoop, per_bestelling };
 }
 
 module.exports = { SOORTE, laai_register, stoor_register, bereken_voorraad, bereken_alles, geldige_sleutel, ontvang_per_drukbestelling };
