@@ -77,7 +77,7 @@
     },
     proef: {
       titel: "Proefboeke",
-      hulp: "Proefboeke is in voorraad, maar nie vir verkoop nie. Hulle raak nie die getal op hande nie. + vir proefboeke ontvang, − vir weggegee of afgeskryf.",
+      hulp: "Proefboeke is nie vir verkoop nie en tel nie by In voorraad nie. + vir proefboeke ontvang, − vir weggegee of afgeskryf.",
       kolom: "+ / −",
       min: "",
     },
@@ -143,7 +143,7 @@
           <label class="vr-veld vr-veld-breed"><span id="vr-nota-etiket">Nota</span><input type="text" id="vr-nota" class="veld-invoer" maxlength="200"></label>
         </div>
         <table class="vr-invoer-tabel">
-          <thead><tr><th>Titel</th><th class="vr-r">Op hande</th><th class="vr-r" id="vr-invoer-kop"></th></tr></thead>
+          <thead><tr><th>Titel</th><th class="vr-r">In voorraad</th><th class="vr-r" id="vr-invoer-kop"></th></tr></thead>
           <tbody id="vr-invoer-lyf"></tbody>
         </table>
         <div class="vr-knoppies">
@@ -156,7 +156,7 @@
         <table class="vr-tabel">
           <thead><tr>
             <th>Titel (harde kopie)</th>
-            <th class="vr-r">Op hande</th>
+            <th class="vr-r">In voorraad</th>
             <th class="vr-r">Gereserveer</th>
             <th class="vr-r">Beskikbaar</th>
             <th class="vr-r">Onbetaal</th>
@@ -168,7 +168,7 @@
           <tbody id="vr-lyf"><tr><td colspan="9" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
         </table>
       </div>
-      <p class="paneel-hulp-teks vr-voetnota">Op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukkerbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − op hande − by drukker. Onbetaalde bestellings word nie gereserveer nie. Proefboeke is in voorraad, maar nie vir verkoop nie.</p>`;
+      <p class="paneel-hulp-teks vr-voetnota">In voorraad = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukkerbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − in voorraad − by drukker. Onbetaalde bestellings word nie gereserveer nie. Proefboeke word apart gehou: hulle is nie vir verkoop nie en tel nie by In voorraad nie.</p>`;
 
     afd.querySelectorAll(".vr-aksies [data-soort]").forEach((k) => k.addEventListener("click", () => open_transaksie(k.dataset.soort)));
     $("#vr-kanselleer").addEventListener("click", sluit_transaksie);
@@ -253,7 +253,7 @@
       }
       rye.push(`<tr>
         <td><span class="vr-titel-naam">${e(r.titel)}</span>${r.item_naam ? `<span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</td>
-        <td class="vr-r" data-l="Op hande">${r.getel ? getal(r.op_rak) : "–"}</td>
+        <td class="vr-r" data-l="In voorraad">${r.getel ? getal(r.op_rak) : "–"}</td>
         <td class="vr-r" data-l="${e(s.kolom)}"><input type="number" class="veld-invoer vr-invoer" step="1" ${s.min ? `min="${s.min}"` : ""} inputmode="numeric" data-sleutel="${e(r.sleutel)}" aria-label="${e(s.kolom)}: ${e(r.naam)}"></td>
       </tr>`);
     }
@@ -324,7 +324,7 @@
         <td class="vr-titel">
           <button type="button" class="vr-geskiedenis-knoppie vr-titel-knoppie" data-sleutel="${e(r.sleutel)}" aria-expanded="${oop}" title="${oop ? "Versteek transaksies" : "Wys transaksies"}">${e(r.titel)}${r.item_naam ? ` · <span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</button>${r.aktief ? "" : ` <span class="vr-merk">onaktief</span>`}
         </td>
-        <td class="vr-r" data-l="Op hande">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
+        <td class="vr-r" data-l="In voorraad">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
         <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${oopmaak(r, r.gereserveer)}</td>
         <td class="vr-r vr-vet ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${r.beskikbaar == null ? `<span class="vr-nul">–</span>` : nul(r.beskikbaar)}</td>
         <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${oopmaak(r, r.onbetaal)}</td>
@@ -387,7 +387,7 @@
         <button type="button" class="vr-groep-knoppie" data-groep="${e(rek)}" aria-expanded="${!toe}">
           <span class="vr-groep-pyl">${toe ? "▸" : "▾"}</span>
           <span class="vr-groep-naam">${e(REKENING_NAAM(rek))}</span>
-          <span class="vr-groep-som">${rye.length} ${rye.length === 1 ? "titel" : "titels"} · ${op_hande} op hande${kort ? ` · <b class="vr-kort">${kort} te herbestel</b>` : ""}</span>
+          <span class="vr-groep-som">${rye.length} ${rye.length === 1 ? "titel" : "titels"} · ${op_hande} in voorraad${kort ? ` · <b class="vr-kort">${kort} te herbestel</b>` : ""}</span>
         </button>
       </td></tr>`);
       if (!toe) rye.forEach((r) => html.push(bou_ry(r)));
@@ -398,7 +398,7 @@
     const te_herbestel = sigbaar.filter((r) => r.bestel > 0).length;
     const sonder_opname = sigbaar.filter((r) => !r.getel && r.aktief).length;
     $("#vr-opsomming").innerHTML = [
-      `<b>${som((r) => r.op_rak)}</b> op hande`,
+      `<b>${som((r) => r.op_rak)}</b> in voorraad`,
       `<b>${som((r) => r.gereserveer)}</b> gereserveer`,
       `<b class="${te_herbestel ? "vr-kort" : ""}">${te_herbestel}</b> ${te_herbestel === 1 ? "titel" : "titels"} te herbestel`,
       `<b>${som((r) => r.onbetaal)}</b> onbetaal`,
@@ -779,7 +779,7 @@
       <p class="vr-grys">${datum_vertoon(dok.datum)}${dok.klant ? ` · ${e(dok.klant)}` : ""}${dok.rekening_nr ? ` (rekening ${e(dok.rekening_nr)})` : ""}${dok.totaal_sent != null ? ` · ${rand(dok.totaal_sent)}` : ""} · ${e(GELEES.lêer)}</p>
       <div class="vr-velde">
         ${hoort}
-        <label class="vr-veld vr-druk-proef-veld"><input type="checkbox" id="vr-dv-proef"${GELEES.proef ? " checked" : ""}> <span>Proefboeke (in voorraad, nie vir verkoop nie)</span></label>
+        <label class="vr-veld vr-druk-proef-veld"><input type="checkbox" id="vr-dv-proef"${GELEES.proef ? " checked" : ""}> <span>Proefboeke (nie vir verkoop nie)</span></label>
         <label class="vr-veld vr-veld-breed"><span>Nota</span><input type="text" id="vr-dv-nota" class="veld-invoer" maxlength="200" value="${e(GELEES.nota || (by && by.nota) || "")}"></label>
       </div>
       <p class="vr-paneel-hulp">Koppel elke boek aan sy titel. Groep 7 se GD-kodes word onthou, dus hoef dit net een keer.</p>
