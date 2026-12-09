@@ -11,10 +11,17 @@ exports.handler = async (event, context) => {
     return { statusCode: 405, body: "Metode nie toegelaat nie" };
   }
 
-  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, "personeel");
+  // ROL "bestellings" (8 Des 2026): Bestellings soek outeursname om te wys
+  // wie 'n harde kopie moet afhandel, en die Excel-uitvoer om ACCT_-kodes
+  // in name om te sit. Wie net bestellings het, kry DAAROM net drie velde:
+  // id, naam en subrekeningkode. Kontakbesonderhede, bankbesonderhede en
+  // die res van die outeursrekord bly personeel s'n.
+  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "bestellings"]);
   if (!gebruiker) {
-    return { statusCode: 403, body: "Geen toegang nie — personeel-rol vereis" };
+    return { statusCode: 403, body: "Geen toegang nie — personeel- of bestellings-rol vereis" };
   }
+  const rolle = (gebruiker.app_metadata && gebruiker.app_metadata.roles) || [];
+  const net_name = !rolle.includes("personeel");
 
   const store = kry_store("outeurs");
   const { blobs } = await store.list();
@@ -29,6 +36,14 @@ exports.handler = async (event, context) => {
   return {
     statusCode: 200,
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ outeurs: gesorteer }),
+    body: JSON.stringify({
+      outeurs: net_name
+        ? gesorteer.map((o) => ({
+            outeur_id: o.outeur_id,
+            naam: o.naam,
+            subrekening_kode: o.subrekening_kode || null,
+          }))
+        : gesorteer,
+    }),
   };
 };

@@ -83,9 +83,15 @@ function het_personeel_rol(gebruiker) {
 // maar sien SLEGS Dokumente en die Verdeling-rekenaar, lees-alleen. Die
 // beperking self leef in paneel-vennoot.js; hier besluit ons net wie
 // deurgelaat word en watter data gelaai word.
+//
+// BESTELLINGS EN VOORRAAD (8 Des 2026) is twee rolle wat elk een afdeling
+// byvoeg. Hulle gaan deur dieselfde beperkte deur as 'n vennoot, sodat
+// iemand met net een van hulle ook inkom sonder om personeel te wees.
+const BEPERKTE_ROLLE = ["vennoot", "bestellings", "voorraad"];
+
 function het_slegs_vennoot_rol(gebruiker) {
   const rolle = kry_rolle(gebruiker);
-  return rolle.includes("vennoot") && !rolle.includes("personeel");
+  return BEPERKTE_ROLLE.some((rol) => rolle.includes(rol)) && !rolle.includes("personeel");
 }
 
 // --- Aanmeld-status ---
@@ -107,7 +113,7 @@ function wys_aangemeld_toestand(gebruiker) {
     document.getElementById("paneel-gebruiker-epos").textContent = gebruiker.email;
     document.getElementById("paneel-inhoud").style.display = "block";
     document.getElementById("paneel-hoof").style.visibility = "visible";
-    if (typeof paneel_vennoot_beperk === "function") paneel_vennoot_beperk();
+    if (typeof paneel_vennoot_beperk === "function") paneel_vennoot_beperk(kry_rolle(gebruiker));
     return;
   }
 

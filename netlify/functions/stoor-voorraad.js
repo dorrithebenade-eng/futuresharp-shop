@@ -24,8 +24,9 @@ function antwoord(kode, liggaam) {
 
 exports.handler = async (event, context) => {
   if (event.httpMethod !== "POST") return antwoord(405, "Metode nie toegelaat nie");
-  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, "personeel");
-  if (!gebruiker) return antwoord(403, "Geen toegang nie — personeel-rol vereis");
+  // ROL "voorraad" (8 Des 2026): Ignatius kry Voorraad sonder personeel.
+  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "voorraad"]);
+  if (!gebruiker) return antwoord(403, "Geen toegang nie — personeel- of voorraad-rol vereis");
 
   let invoer;
   try {

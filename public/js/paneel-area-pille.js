@@ -27,7 +27,9 @@
 // die Boekhouding-bladsy staan die twee rye reg bo mekaar.
 
 (function () {
-  const ADMIN_ROLLE = ["personeel", "vennoot"];
+  // bestellings en voorraad (8 Des 2026) kom ook die Admin-area binne;
+  // paneel-vennoot.js beperk wat hulle daar sien.
+  const ADMIN_ROLLE = ["personeel", "vennoot", "bestellings", "voorraad"];
   const BOEKHOUDING_ROL = "boekhouding";
 
   function woord(sleutel, verstek) {

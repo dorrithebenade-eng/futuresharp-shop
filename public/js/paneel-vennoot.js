@@ -24,8 +24,29 @@
 
 const VENNOOT_AFDELINGS = ["dokumente", "verdeling-rekenaar"];
 
-function paneel_vennoot_beperk() {
+// ROLLE WAT 'N AFDELING BYVOEG (8 Des 2026). Elke rol is 'n area van
+// toegang, nie 'n persoon nie. Die bediener dwing dit af:
+//   bestellings → kry-alle-bestellings, wysig-bestelling-drukker,
+//                 merk-afgehandel-personeel, kry-alle-produkte, kry-outeurs
+//                 (laasgenoemde net id, naam en subrekeningkode)
+//   voorraad    → kry-voorraad, stoor-voorraad
+// skrap-bestelling.js bly personeel alleen; die Skrap-knoppie word hier
+// onder met CSS versteek.
+const EKSTRA_AFDELINGS = {
+  bestellings: "bestellings",
+  voorraad: "voorraad",
+};
+
+function paneel_vennoot_beperk(rolle) {
+  rolle = Array.isArray(rolle) ? rolle : [];
   document.body.classList.add("vennoot-modus");
+
+  // Dokumente en die Verdeling-rekenaar is die vennoot s'n. Iemand met net
+  // bestellings of voorraad kry hulle nie.
+  const toegelaat = rolle.includes("vennoot") ? VENNOOT_AFDELINGS.slice() : [];
+  Object.keys(EKSTRA_AFDELINGS).forEach((rol) => {
+    if (rolle.includes(rol)) toegelaat.push(EKSTRA_AFDELINGS[rol]);
+  });
 
   // DIE TELLERS BLY, DIE HERSTEL-KNOPPIE GAAN.
   //
@@ -46,13 +67,21 @@ function paneel_vennoot_beperk() {
   // een keer gebou en verander nie weer nie.
   document.querySelectorAll(".paneel-kieslys-item").forEach((knoppie) => {
     const afdeling = knoppie.getAttribute("data-afdeling");
-    if (!VENNOOT_AFDELINGS.includes(afdeling)) knoppie.remove();
+    if (!toegelaat.includes(afdeling)) knoppie.remove();
   });
 
-  // Dokumente word die begin-afdeling. paneel-kieslys.js het by
-  // DOMContentLoaded reeds Katalogus gewys — dié aanroep vervang dit.
-  if (typeof paneel_kieslys_wys_afdeling === "function") {
-    paneel_kieslys_wys_afdeling("dokumente");
+  // Die eerste toegelate afdeling word die begin-afdeling (Dokumente vir 'n
+  // vennoot). paneel-kieslys.js het by DOMContentLoaded reeds Katalogus
+  // gewys — dié aanroep vervang dit.
+  // 'n Klik eerder as net wys: Voorraad laai eers sy data wanneer sy
+  // kieslys-item geklik word.
+  const eerste = toegelaat.length
+    ? document.querySelector(`.paneel-kieslys-item[data-afdeling="${toegelaat[0]}"]`)
+    : null;
+  if (eerste) {
+    eerste.click();
+  } else if (toegelaat.length && typeof paneel_kieslys_wys_afdeling === "function") {
+    paneel_kieslys_wys_afdeling(toegelaat[0]);
   }
 }
 

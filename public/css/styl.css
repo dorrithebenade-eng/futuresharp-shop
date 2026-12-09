@@ -3851,6 +3851,12 @@ body.vennoot-modus .paneel-dokument-skrap-knoppie {
   display: none !important;
 }
 
+/* Bestellings (rol "bestellings", 8 Des 2026): skrap bly personeel s'n.
+   skrap-bestelling.js weier dit in elk geval bediener-kant. */
+body.vennoot-modus .paneel-bestelling-skrap-knoppie {
+  display: none !important;
+}
+
 /* ---------- Paneelbord: katalogus-soek en -sortering ---------- */
 /* Sien paneel-katalogus-soek.js. Die balk word deur JavaScript ingevoeg
    bo #paneel-produkte-lys, en verskyn eers wanneer daar produkte is. */

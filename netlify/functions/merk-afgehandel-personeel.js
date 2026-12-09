@@ -45,9 +45,11 @@ exports.handler = async (event, context) => {
     return { statusCode: 405, body: "Metode nie toegelaat nie" };
   }
 
-  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, "personeel");
+  // ROL "bestellings" (8 Des 2026): Ignatius kry Bestellings sonder personeel.
+  // skrap-bestelling.js bly personeel alleen.
+  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "bestellings"]);
   if (!gebruiker) {
-    return { statusCode: 403, body: "Geen toegang nie — personeel-rol vereis" };
+    return { statusCode: 403, body: "Geen toegang nie — personeel- of bestellings-rol vereis" };
   }
 
   let invoer;

@@ -8,9 +8,10 @@ exports.handler = async (event, context) => {
   if (event.httpMethod !== "GET") {
     return { statusCode: 405, body: "Metode nie toegelaat nie" };
   }
-  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, "personeel");
+  // ROL "voorraad" (8 Des 2026): Ignatius kry Voorraad sonder personeel.
+  const gebruiker = await kry_gebruiker_en_kontroleer_rol(event, context, ["personeel", "voorraad"]);
   if (!gebruiker) {
-    return { statusCode: 403, body: "Geen toegang nie — personeel-rol vereis" };
+    return { statusCode: 403, body: "Geen toegang nie — personeel- of voorraad-rol vereis" };
   }
   try {
     const eenhede = await bereken_voorraad();
