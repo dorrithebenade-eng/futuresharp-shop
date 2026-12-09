@@ -180,7 +180,8 @@ ${bestellings.map(bou_blok).join("")}
   const oorspronklike_kaart = bou_bestelling_kaart;
   bou_bestelling_kaart = function (b) {
     const html = oorspronklike_kaart(b);
-    if (!b || !b.bevat_harde_kopie) return html;
+    // Handbestelling wat reeds afgehaal is: geen paklys nodig nie.
+    if (!b || !b.bevat_harde_kopie || (b.paklys && b.paklys.nie_nodig)) return html;
     const nr = e(b.bestelnommer);
     const merk = b.paklys
       ? `<span class="paklys-merk">✓ Paklys gedruk ${e(datum(b.paklys.gedruk_op))}</span> <button type="button" class="terug-skakel paklys-knoppie" data-paklys="${nr}">Druk weer</button>`
