@@ -9,14 +9,27 @@
 //   Voorraadontvangs    datum, faktuurnommer, hoeveelheid per titel (+)
 //   Voorraadopname      datum, getelde hoeveelheid per titel (vervang saldo)
 //   Voorraadaanpassing  datum, rede, hoeveelheid per titel (+ of −)
+//   Proefboeke          datum, nota, hoeveelheid per titel (+ of −); in
+//                       voorraad, maar nooit vir verkoop nie
 // Die hooftabel self is net vir lees; net die herbestelvlak word daar gestel.
+//
+// DRUKBESTELLINGS (Desember 2026). Die Groep 7-kwotasie se PDF word opgelaai
+// en in die blaaier gelees (drukker-groep7.js, pdf.js). Die reëls word aan
+// voorraad-eenhede gekoppel; Groep 7 se GD-kodes word onthou. Vanaf die
+// kwotasie tel die boeke as "By drukker" en word hulle van Herbestel
+// afgetrek. Die belastingfaktuur word by sy kwotasie gehang en merk dit
+// betaal. Ontvangs word teen die drukbestelling geboek, ook gedeeltelik.
 //
 // kry_outorisasie_kop() kom van paneelbord.js.
 
 (function () {
   const AFDELING = "voorraad";
   let EENHEDE = [];
-  let SOORT = null; // oop transaksiepaneel: "ontvang" | "telling" | "aanpassing" | null
+  let SOORT = null; // oop transaksiepaneel: "ontvang" | "telling" | "aanpassing" | "proef" | null
+  let DRUK = []; // drukbestellings, soos kry-voorraad hulle verryk
+  let KODES = {}; // drukkerkode -> sleutel
+  let GELEES = null; // die laaste opgelaaide dokument, nog nie gestoor nie
+  let OOP_ONTVANG = null; // id van die drukbestelling waarvan die ontvangsvorm oop is
   const OOP_GESKIEDENIS = new Set();
   let KEUSE = "alle"; // watter rekening gewys word: "alle" of 'n rekeningnaam
   const TOE_GROEPE = new Set(); // rekeninge wat toegevou is
@@ -62,7 +75,15 @@
       kolom: "+ / −",
       min: "",
     },
+    proef: {
+      titel: "Proefboeke",
+      hulp: "Proefboeke is in voorraad, maar nie vir verkoop nie. Hulle raak nie die getal op hande nie. + vir proefboeke ontvang, − vir weggegee of afgeskryf.",
+      kolom: "+ / −",
+      min: "",
+    },
   };
+
+  const rand = (sent) => sent == null ? "" : "R " + (Number(sent) / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, " ").replace(".", ",");
 
   function bou_skelet() {
     const afd = document.querySelector(`[data-afdeling-inhoud="${AFDELING}"]`);
@@ -74,6 +95,8 @@
         <button type="button" class="kaart-aksie" data-soort="ontvang">Voorraadontvangs</button>
         <button type="button" class="kaart-aksie" data-soort="telling">Voorraadopname</button>
         <button type="button" class="kaart-aksie" data-soort="aanpassing">Voorraadaanpassing</button>
+        <button type="button" class="kaart-aksie" data-soort="proef">Proefboeke</button>
+        <button type="button" class="kaart-aksie" id="vr-druk-knoppie">Drukbestellings</button>
         <button type="button" class="terug-skakel vr-bestellys-knoppie" id="vr-bestellys-knoppie">Herbestellys</button>
       </div>
       <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
@@ -86,6 +109,21 @@
         </ul>
       </div>
       <p id="vr-status" class="vr-status" role="status"></p>
+
+      <div id="vr-druk" class="vr-paneel" hidden>
+        <h3 class="vr-paneel-titel">Drukbestellings</h3>
+        <p class="vr-paneel-hulp">Laai die drukker se kwotasie op sodra jy dit ontvang. Vanaf daardie oomblik tel die boeke as by die drukker en word hulle van Herbestel afgetrek. Laai die belastingfaktuur later op; dit word by sy kwotasie gehang en merk dit betaal.</p>
+        <label class="vr-druk-oplaai">
+          <span class="kaart-aksie">Laai kwotasie of faktuur op (PDF)</span>
+          <input type="file" id="vr-druk-lêer" accept="application/pdf" hidden>
+        </label>
+        <p id="vr-druk-status" class="vr-status" role="status"></p>
+        <form id="vr-druk-vorm" class="vr-druk-vorm" autocomplete="off" hidden></form>
+        <div id="vr-druk-lys"></div>
+        <div class="vr-knoppies">
+          <button type="button" id="vr-druk-sluit" class="terug-skakel">Sluit</button>
+        </div>
+      </div>
 
       <div id="vr-bestellys" class="vr-paneel" hidden>
         <h3 class="vr-paneel-titel">Herbestellys</h3>
@@ -122,18 +160,32 @@
             <th class="vr-r">Gereserveer</th>
             <th class="vr-r">Beskikbaar</th>
             <th class="vr-r">Onbetaal</th>
+            <th class="vr-r">By drukker</th>
             <th class="vr-r">Herbestelvlak</th>
             <th class="vr-r">Herbestel</th>
+            <th class="vr-r">Proefboeke</th>
           </tr></thead>
-          <tbody id="vr-lyf"><tr><td colspan="7" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
+          <tbody id="vr-lyf"><tr><td colspan="9" class="stelsel-boodskap">Word gelaai …</td></tr></tbody>
         </table>
       </div>
-      <p class="paneel-hulp-teks vr-voetnota">Op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. Herbestel = gereserveer + herbestelvlak − op hande. Onbetaalde bestellings word nie gereserveer nie.</p>`;
+      <p class="paneel-hulp-teks vr-voetnota">Op hande = laaste voorraadopname + ontvangs − uitgereik (bestellings afgehandel ná die opname) ± aanpassings. Gereserveer = betaalde bestellings, nog nie uitgereik nie. By drukker = bestel in oop drukbestellings, nog nie ontvang nie. Herbestel = gereserveer + herbestelvlak − op hande − by drukker. Onbetaalde bestellings word nie gereserveer nie. Proefboeke is in voorraad, maar nie vir verkoop nie.</p>`;
 
     afd.querySelectorAll(".vr-aksies [data-soort]").forEach((k) => k.addEventListener("click", () => open_transaksie(k.dataset.soort)));
     $("#vr-kanselleer").addEventListener("click", sluit_transaksie);
     $("#vr-transaksie").addEventListener("submit", boek_transaksie);
     $("#vr-bestellys-knoppie").addEventListener("click", wys_bestellys);
+    $("#vr-druk-knoppie").addEventListener("click", wys_druk);
+    $("#vr-druk-sluit").addEventListener("click", () => ($("#vr-druk").hidden = true));
+    $("#vr-druk-lêer").addEventListener("change", lees_dokument);
+    $("#vr-druk-vorm").addEventListener("submit", stoor_dokument);
+    $("#vr-druk-vorm").addEventListener("click", (g) => {
+      if (g.target.closest("#vr-dv-kanselleer")) sluit_dokument();
+    });
+    $("#vr-druk-vorm").addEventListener("change", (g) => {
+      if (g.target.id === "vr-dv-hoort") teken_dokument_vorm(true);
+    });
+    $("#vr-druk-lys").addEventListener("click", hanteer_druk_klik);
+    $("#vr-druk-lys").addEventListener("submit", boek_druk_ontvang);
     $("#vr-bestellys-sluit").addEventListener("click", () => ($("#vr-bestellys").hidden = true));
     $("#vr-bestellys-inhoud").addEventListener("click", async (g) => {
       const k = g.target.closest(".vr-kopieer");
@@ -162,11 +214,15 @@
     SOORT = soort;
     const s = SOORTE[soort];
     $("#vr-bestellys").hidden = true;
+    $("#vr-druk").hidden = true;
     $("#vr-transaksie-titel").textContent = s.titel;
     $("#vr-transaksie-hulp").textContent = s.hulp;
     $("#vr-invoer-kop").textContent = s.kolom;
     $("#vr-faktuur-veld").hidden = soort !== "ontvang";
     $("#vr-nota-etiket").textContent = soort === "aanpassing" ? "Rede" : "Nota";
+    if (soort === "ontvang") {
+      $("#vr-transaksie-hulp").textContent = s.hulp + " Ontvangs teen 'n drukbestelling boek jy eerder onder Drukbestellings, sodat die uitstaande getal saam afneem.";
+    }
     $("#vr-nota").required = soort === "aanpassing";
     $("#vr-datum").value = vandag();
     $("#vr-faktuur").value = "";
@@ -248,6 +304,7 @@
     const oop = OOP_GESKIEDENIS.has(r.sleutel);
     const reservasies = r.reservasies.map((x) => `${x.bestelnommer} (${x.aantal})`).join(", ");
     const onbetaal = r.onbetaal_lys.map((x) => `${x.bestelnommer} (${x.aantal})`).join(", ");
+    const drukker = (r.drukker_lys || []).map((x) => `${x.kwotasie} (${x.uitstaande})`).join(", ");
     // Kleur van die ry: koraal = bestellings sonder genoeg voorraad; teal =
     // bestellings, voorraad dek dit; goud = voorraad sonder bestellings.
     const op_hande = r.op_rak || 0;
@@ -263,13 +320,15 @@
         <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${nul(r.gereserveer)}</td>
         <td class="vr-r vr-vet ${kort ? "vr-kort" : ""}" data-l="Beskikbaar">${r.beskikbaar == null ? `<span class="vr-nul">–</span>` : nul(r.beskikbaar)}</td>
         <td class="vr-r" data-l="Onbetaal" title="${e(onbetaal)}">${nul(r.onbetaal)}</td>
+        <td class="vr-r" data-l="By drukker" title="${e(drukker)}">${nul(r.by_drukker || 0)}</td>
         <td class="vr-r" data-l="Herbestelvlak"><input type="number" class="veld-invoer vr-herbestelvlak" min="0" step="1" inputmode="numeric" value="${r.minimum || ""}" placeholder="0" data-sleutel="${e(r.sleutel)}" aria-label="Herbestelvlak vir ${e(r.naam)}"></td>
         <td class="vr-r ${r.bestel > 0 ? "vr-kort" : ""}" data-l="Herbestel">${nul(r.bestel)}</td>
+        <td class="vr-r" data-l="Proefboeke">${nul(r.proefboeke || 0)}</td>
       </tr>
       ${oop ? bou_geskiedenis(r) : ""}`;
   }
 
-  const SOORT_NAAM = { ontvang: "Voorraadontvangs", telling: "Voorraadopname", aanpassing: "Voorraadaanpassing" };
+  const SOORT_NAAM = { ontvang: "Voorraadontvangs", telling: "Voorraadopname", aanpassing: "Voorraadaanpassing", proef: "Proefboeke" };
 
   function bou_geskiedenis(r) {
     const lyne = [
@@ -283,13 +342,13 @@
     const inhoud = lyne.length
       ? `<ul class="vr-geskiedenis">${lyne.map((l) => `<li><span>${l.teks}</span>${l.skrap}</li>`).join("")}</ul>`
       : `<p class="vr-grys">Geen transaksies nie.</p>`;
-    return `<tr class="vr-geskiedenis-ry"><td colspan="7">${inhoud}</td></tr>`;
+    return `<tr class="vr-geskiedenis-ry"><td colspan="9">${inhoud}</td></tr>`;
   }
 
   function teken() {
     const lyf = $("#vr-lyf");
     if (!EENHEDE.length) {
-      lyf.innerHTML = `<tr><td colspan="7" class="stelsel-boodskap">Geen eie titels met harde kopieë in die katalogus nie.</td></tr>`;
+      lyf.innerHTML = `<tr><td colspan="9" class="stelsel-boodskap">Geen eie titels met harde kopieë in die katalogus nie.</td></tr>`;
       $("#vr-opsomming").innerHTML = "";
       return;
     }
@@ -310,7 +369,7 @@
       const toe = TOE_GROEPE.has(rek);
       const kort = rye.filter((r) => r.bestel > 0).length;
       const op_hande = rye.reduce((s, r) => s + (r.op_rak || 0), 0);
-      html.push(`<tr class="vr-groep"><td colspan="7">
+      html.push(`<tr class="vr-groep"><td colspan="9">
         <button type="button" class="vr-groep-knoppie" data-groep="${e(rek)}" aria-expanded="${!toe}">
           <span class="vr-groep-pyl">${toe ? "▸" : "▾"}</span>
           <span class="vr-groep-naam">${e(REKENING_NAAM(rek))}</span>
@@ -329,6 +388,7 @@
       `<b>${som((r) => r.gereserveer)}</b> gereserveer`,
       `<b class="${te_herbestel ? "vr-kort" : ""}">${te_herbestel}</b> ${te_herbestel === 1 ? "titel" : "titels"} te herbestel`,
       `<b>${som((r) => r.onbetaal)}</b> onbetaal`,
+      `<b>${som((r) => r.by_drukker)}</b> by drukker`,
       ...(sonder_opname ? [`<b>${sonder_opname}</b> sonder voorraadopname`] : []),
     ].map((x) => `<span>${x}</span>`).join(" · ");
   }
@@ -340,11 +400,14 @@
       if (!resp.ok) throw new Error(await resp.text());
       const data = await resp.json();
       EENHEDE = data.eenhede || [];
+      DRUK = data.drukbestellings || [];
+      KODES = data.kodes || {};
       teken();
       teken_invoer();
+      if (!$("#vr-druk").hidden) teken_druk_lys();
     } catch (fout) {
       console.error("Kon nie die voorraad laai nie:", fout);
-      $("#vr-lyf").innerHTML = `<tr><td colspan="7" class="stelsel-boodskap">Kon nie die voorraad laai nie. Probeer weer.</td></tr>`;
+      $("#vr-lyf").innerHTML = `<tr><td colspan="9" class="stelsel-boodskap">Kon nie die voorraad laai nie. Probeer weer.</td></tr>`;
     }
   }
 
@@ -367,7 +430,7 @@
       const r = EENHEDE.find((x) => x.sleutel === inv.dataset.sleutel);
       if (r) {
         r.minimum = Math.max(0, Math.round(Number(inv.value || 0)));
-        r.bestel = Math.max(0, r.gereserveer + r.minimum - (r.op_rak || 0));
+        r.bestel = Math.max(0, r.gereserveer + r.minimum - (r.op_rak || 0) - (r.by_drukker || 0));
       }
       status.textContent = "Herbestelvlak gestoor.";
       teken();
@@ -410,6 +473,7 @@
 
   function wys_bestellys() {
     sluit_transaksie();
+    $("#vr-druk").hidden = true;
     const per_rekening = {};
     for (const r of EENHEDE.filter((x) => x.bestel > 0 && (KEUSE === "alle" || (x.rekening || "Onbekend") === KEUSE))) {
       (per_rekening[r.rekening || "Onbekend"] = per_rekening[r.rekening || "Onbekend"] || []).push(r);
@@ -432,6 +496,314 @@
         }).join("")
       : `<p class="vr-grys">Geen titels onder die herbestelvlak nie.</p>`;
     $("#vr-bestellys").hidden = false;
+  }
+
+  // ---------- Drukbestellings ----------
+
+  function wys_druk() {
+    sluit_transaksie();
+    $("#vr-bestellys").hidden = true;
+    $("#vr-druk").hidden = false;
+    teken_druk_lys();
+    $("#vr-druk").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const eenheid_naam = (sleutel) => {
+    const r = EENHEDE.find((x) => x.sleutel === sleutel);
+    return r ? r.naam : sleutel;
+  };
+
+  function stand_teks(d) {
+    const ontvang = {
+      bestel: "Nog niks ontvang nie",
+      gedeeltelik: "Gedeeltelik ontvang",
+      ontvang: "Volledig ontvang",
+      gesluit: "Gesluit, res kom nie",
+    }[d.stand] || d.stand;
+    const betaal = d.betaal
+      ? (d.faktuur ? `Betaal · faktuur ${e(d.faktuur)}` : "Betaal · wag vir faktuur")
+      : "Nog nie betaal nie";
+    return `<span class="vr-druk-merk vr-druk-${e(d.stand)}">${ontvang}</span>
+      <span class="vr-druk-merk ${d.betaal ? "vr-druk-betaal" : "vr-druk-onbetaal"}">${betaal}</span>
+      ${d.proef ? `<span class="vr-druk-merk vr-druk-proef">Proefboeke</span>` : ""}`;
+  }
+
+  function teken_druk_lys() {
+    const lys = $("#vr-druk-lys");
+    if (!DRUK.length) {
+      lys.innerHTML = `<p class="vr-grys">Nog geen drukbestellings nie.</p>`;
+      return;
+    }
+    lys.innerHTML = DRUK.map((d) => {
+      const boeke = d.reels.filter((r) => r.sleutel);
+      const oop = OOP_ONTVANG === d.id;
+      const kan_ontvang = !d.gesluit && boeke.some((r) => r.uitstaande > 0);
+      const reels = boeke.map((r) => `<tr>
+          <td>${e(eenheid_naam(r.sleutel))}<span class="vr-druk-besk">${e(r.kode)} · ${e(r.beskrywing)}</span></td>
+          <td class="vr-r" data-l="Bestel">${r.aantal}</td>
+          <td class="vr-r" data-l="Ontvang">${nul(r.ontvang)}</td>
+          <td class="vr-r ${r.uitstaande > 0 ? "vr-vet" : ""}" data-l="Uitstaande">${nul(r.uitstaande)}</td>
+          ${oop ? `<td class="vr-r" data-l="Ontvang nou"><input type="number" class="veld-invoer vr-invoer" min="0" step="1" inputmode="numeric" data-sleutel="${e(r.sleutel)}" value="${r.uitstaande > 0 ? r.uitstaande : ""}" aria-label="Ontvang nou: ${e(eenheid_naam(r.sleutel))}"></td>` : ""}
+        </tr>`).join("");
+      const nommers = [d.kwotasie && `Kwotasie ${e(d.kwotasie)}`, d.faktuur && `Faktuur ${e(d.faktuur)}`].filter(Boolean).join(" · ");
+      return `<form class="vr-druk-kaart" data-id="${e(d.id)}">
+        <div class="vr-druk-kop">
+          <b>${nommers}</b>
+          <span class="vr-grys">${datum_vertoon(d.kwotasie_datum || d.faktuur_datum)}${d.klant ? ` · ${e(d.klant)}` : ""}${d.rekening_nr ? ` (rekening ${e(d.rekening_nr)})` : ""}${d.totaal_sent != null ? ` · ${rand(d.totaal_sent)}` : ""}</span>
+        </div>
+        <div class="vr-druk-merke">${stand_teks(d)}</div>
+        ${d.nota ? `<p class="vr-grys">${e(d.nota)}</p>` : ""}
+        <table class="vr-invoer-tabel vr-druk-tabel">
+          <thead><tr><th>Titel</th><th class="vr-r">Bestel</th><th class="vr-r">Ontvang</th><th class="vr-r">Uitstaande</th>${oop ? `<th class="vr-r">Ontvang nou</th>` : ""}</tr></thead>
+          <tbody>${reels}</tbody>
+        </table>
+        ${oop ? `<div class="vr-velde">
+            <label class="vr-veld"><span>Datum ontvang</span><input type="date" name="datum" class="veld-invoer" value="${vandag()}" required></label>
+            <label class="vr-veld vr-veld-breed"><span>Nota</span><input type="text" name="nota" class="veld-invoer" maxlength="200" placeholder="bv. eerste deel afgehaal"></label>
+          </div>` : ""}
+        <div class="vr-knoppies">
+          ${oop
+            ? `<button type="submit" class="kaart-aksie">Boek ontvangs</button>
+               <button type="button" class="terug-skakel" data-druk="ontvang-toe">Kanselleer</button>`
+            : `${kan_ontvang ? `<button type="button" class="kaart-aksie" data-druk="ontvang">Ontvang</button>` : ""}
+               <button type="button" class="terug-skakel" data-druk="betaal">${d.betaal ? "Merk onbetaal" : "Merk betaal"}</button>
+               ${d.stand !== "ontvang" ? `<button type="button" class="terug-skakel" data-druk="sluit">${d.gesluit ? "Heropen" : "Sluit (res kom nie)"}</button>` : ""}
+               ${d.ontvang_totaal === 0 ? `<button type="button" class="terug-skakel vr-skrap" data-druk="skrap">Skrap</button>` : ""}`}
+        </div>
+      </form>`;
+    }).join("");
+  }
+
+  async function hanteer_druk_klik(g) {
+    const k = g.target.closest("[data-druk]");
+    if (!k) return;
+    const id = k.closest(".vr-druk-kaart").dataset.id;
+    const d = DRUK.find((x) => x.id === id);
+    const status = $("#vr-druk-status");
+    const aksie = k.dataset.druk;
+    if (aksie === "ontvang") { OOP_ONTVANG = id; teken_druk_lys(); return; }
+    if (aksie === "ontvang-toe") { OOP_ONTVANG = null; teken_druk_lys(); return; }
+    if (aksie === "skrap" && !k.dataset.bevestig) {
+      k.dataset.bevestig = "1";
+      k.textContent = "Bevestig skrap";
+      return;
+    }
+    k.disabled = true;
+    try {
+      if (aksie === "betaal") await pos({ aksie: "drukbestelling_betaal", id, betaal: !d.betaal });
+      if (aksie === "sluit") await pos({ aksie: "drukbestelling_sluit", id, gesluit: !d.gesluit });
+      if (aksie === "skrap") await pos({ aksie: "drukbestelling_skrap", id });
+      status.textContent = "";
+      await laai();
+    } catch (fout) {
+      status.textContent = "Kon nie: " + (fout.message || fout);
+      k.disabled = false;
+    }
+  }
+
+  async function boek_druk_ontvang(g) {
+    g.preventDefault();
+    const vorm = g.target.closest(".vr-druk-kaart");
+    if (!vorm) return;
+    const per = {};
+    vorm.querySelectorAll(".vr-invoer").forEach((i) => {
+      const n = Math.round(Number(i.value));
+      if (n > 0) per[i.dataset.sleutel] = (per[i.dataset.sleutel] || 0) + n;
+    });
+    const rye = Object.entries(per).map(([sleutel, aantal]) => ({ sleutel, aantal }));
+    const status = $("#vr-druk-status");
+    if (!rye.length) { status.textContent = "Geen hoeveelhede ingetik nie."; return; }
+    const knoppie = vorm.querySelector('button[type="submit"]');
+    knoppie.disabled = true;
+    try {
+      await pos({
+        aksie: "drukbestelling_ontvang",
+        id: vorm.dataset.id,
+        datum: vorm.querySelector('[name="datum"]').value,
+        nota: vorm.querySelector('[name="nota"]').value,
+        rye,
+      });
+      OOP_ONTVANG = null;
+      status.textContent = `Ontvangs geboek: ${rye.reduce((s, r) => s + r.aantal, 0)} boeke.`;
+      await laai();
+    } catch (fout) {
+      status.textContent = "Kon nie boek nie: " + (fout.message || fout);
+      knoppie.disabled = false;
+    }
+  }
+
+  // --- Oplaai en lees ---
+
+  async function lees_pdf(lêer) {
+    const pdfjs = window.pdfjsLib;
+    if (!pdfjs) throw new Error("Die PDF-leser het nie gelaai nie. Herlaai die bladsy.");
+    const data = new Uint8Array(await lêer.arrayBuffer());
+    const doc = await pdfjs.getDocument({ data }).promise;
+    const bladsye = [];
+    for (let n = 1; n <= doc.numPages; n++) {
+      const blad = await doc.getPage(n);
+      const inhoud = await blad.getTextContent();
+      bladsye.push({ items: inhoud.items.map((i) => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width })) });
+    }
+    return bladsye;
+  }
+
+  const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+  // Watter voorraad-eenheid is hierdie reël? Eers die onthoude GD-kode, dan
+  // 'n titel wat in die beskrywing staan (net as dit een titel is).
+  function stel_voor(reel) {
+    const kode = String(reel.kode || "").toUpperCase();
+    if (KODES[kode] && EENHEDE.some((x) => x.sleutel === KODES[kode])) return KODES[kode];
+    if (drukker_groep7.is_nie_boek(reel)) return "";
+    const teks = norm(`${reel.afdeling} ${String(reel.beskrywing || "").replace(/^.*? - /, "")}`);
+    if (!teks) return "";
+    const treffers = EENHEDE.filter((x) => {
+      const titel = norm(x.titel);
+      return titel && (teks.includes(titel) || norm(String(reel.beskrywing || "").replace(/^.*? - /, "")) === titel);
+    });
+    return treffers.length === 1 ? treffers[0].sleutel : "";
+  }
+
+  // Hoort 'n faktuur by 'n bestaande drukbestelling? Dieselfde totaal, of
+  // dieselfde GD-kodes met dieselfde hoeveelhede.
+  function stel_drukbestelling_voor(dok) {
+    const kandidate = DRUK.filter((d) => !d.faktuur);
+    const handtekening = (reels) => reels
+      .filter((r) => /^GD/i.test(r.kode || ""))
+      .map((r) => `${String(r.kode).toUpperCase()}:${r.aantal}`).sort().join("|");
+    const hd = handtekening(dok.reels);
+    return (
+      kandidate.find((d) => dok.totaal_sent != null && d.totaal_sent === dok.totaal_sent) ||
+      (hd && kandidate.find((d) => handtekening(d.reels) === hd)) ||
+      null
+    );
+  }
+
+  async function lees_dokument(g) {
+    const lêer = g.target.files && g.target.files[0];
+    g.target.value = "";
+    if (!lêer) return;
+    const status = $("#vr-druk-status");
+    status.textContent = "Word gelees …";
+    try {
+      const dok = drukker_groep7.lees_groep7(await lees_pdf(lêer));
+      dok.reels.forEach((r) => (r.sleutel = stel_voor(r)));
+      const by = dok.soort === "faktuur" ? stel_drukbestelling_voor(dok) : null;
+      GELEES = { dok, lêer: lêer.name, hoort_by: by ? by.id : "" };
+      status.textContent = "";
+      teken_dokument_vorm(false);
+    } catch (fout) {
+      console.error("Kon nie die drukker se dokument lees nie:", fout);
+      status.textContent = "Kon nie die dokument lees nie: " + (fout.message || fout);
+    }
+  }
+
+  function eenheid_opsies(gekies) {
+    const groepe = {};
+    for (const r of EENHEDE) (groepe[r.rekening || "Onbekend"] = groepe[r.rekening || "Onbekend"] || []).push(r);
+    return `<option value="">— Nie voorraad nie —</option>` + Object.entries(groepe).map(([rek, rye]) =>
+      `<optgroup label="${e(REKENING_NAAM(rek))}">${rye.map((r) =>
+        `<option value="${e(r.sleutel)}"${r.sleutel === gekies ? " selected" : ""}>${e(r.naam)}</option>`).join("")}</optgroup>`
+    ).join("");
+  }
+
+  // herteken = waar as net die "hoort by"-keuse verander het: behou wat
+  // reeds ingetik is.
+  function teken_dokument_vorm(herteken) {
+    const vorm = $("#vr-druk-vorm");
+    if (!GELEES) { vorm.hidden = true; vorm.innerHTML = ""; return; }
+    const { dok } = GELEES;
+    if (herteken) {
+      GELEES.hoort_by = $("#vr-dv-hoort").value;
+      lees_vorm_in();
+    }
+    const by = DRUK.find((d) => d.id === GELEES.hoort_by) || null;
+    const proef_voorstel = by ? !!by.proef : dok.reels.some((r) => /proef|proof/i.test(`${r.beskrywing} ${r.afdeling}`));
+    if (GELEES.proef == null || (herteken && by)) GELEES.proef = proef_voorstel;
+    const soort_naam = dok.soort === "faktuur" ? "Belastingfaktuur" : "Kwotasie";
+    const hoort = dok.soort === "faktuur"
+      ? `<label class="vr-veld vr-veld-breed"><span>Hoort by</span>
+          <select id="vr-dv-hoort" class="veld-invoer">
+            <option value="">Nuwe drukbestelling (geen kwotasie aangeteken nie)</option>
+            ${DRUK.filter((d) => !d.faktuur).map((d) => `<option value="${e(d.id)}"${d.id === GELEES.hoort_by ? " selected" : ""}>Kwotasie ${e(d.kwotasie)} · ${datum_vertoon(d.kwotasie_datum)}${d.totaal_sent != null ? ` · ${rand(d.totaal_sent)}` : ""}</option>`).join("")}
+          </select></label>`
+      : "";
+    vorm.innerHTML = `
+      <h4>${soort_naam} ${e(dok.nommer)}</h4>
+      <p class="vr-grys">${datum_vertoon(dok.datum)}${dok.klant ? ` · ${e(dok.klant)}` : ""}${dok.rekening_nr ? ` (rekening ${e(dok.rekening_nr)})` : ""}${dok.totaal_sent != null ? ` · ${rand(dok.totaal_sent)}` : ""} · ${e(GELEES.lêer)}</p>
+      <div class="vr-velde">
+        ${hoort}
+        <label class="vr-veld vr-druk-proef-veld"><input type="checkbox" id="vr-dv-proef"${GELEES.proef ? " checked" : ""}> <span>Proefboeke (in voorraad, nie vir verkoop nie)</span></label>
+        <label class="vr-veld vr-veld-breed"><span>Nota</span><input type="text" id="vr-dv-nota" class="veld-invoer" maxlength="200" value="${e(GELEES.nota || (by && by.nota) || "")}"></label>
+      </div>
+      <p class="vr-paneel-hulp">Koppel elke boek aan sy titel. Groep 7 se GD-kodes word onthou, dus hoef dit net een keer. Admin, afhaal en die harde-band-toeslag is nie boeke nie.</p>
+      <table class="vr-invoer-tabel vr-dv-tabel">
+        <thead><tr><th>Op die dokument</th><th class="vr-r">Aantal</th><th>Titel in voorraad</th></tr></thead>
+        <tbody>${dok.reels.map((r, i) => `<tr>
+          <td><b>${e(r.kode)}</b> ${e(r.beskrywing)}${r.afdeling ? `<span class="vr-druk-besk">${e(r.afdeling)}</span>` : ""}</td>
+          <td class="vr-r" data-l="Aantal"><input type="number" class="veld-invoer vr-invoer" min="0" step="1" inputmode="numeric" data-i="${i}" data-veld="aantal" value="${r.aantal}"></td>
+          <td data-l="Titel"><select class="veld-invoer vr-dv-eenheid" data-i="${i}" data-veld="sleutel">${eenheid_opsies(r.sleutel)}</select></td>
+        </tr>`).join("")}</tbody>
+      </table>
+      <div class="vr-knoppies">
+        <button type="submit" class="kaart-aksie">${dok.soort === "faktuur" && GELEES.hoort_by ? "Hang faktuur by kwotasie" : "Stoor drukbestelling"}</button>
+        <button type="button" id="vr-dv-kanselleer" class="terug-skakel">Kanselleer</button>
+      </div>`;
+    vorm.hidden = false;
+    vorm.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function lees_vorm_in() {
+    if (!GELEES) return;
+    document.querySelectorAll("#vr-druk-vorm [data-i]").forEach((el) => {
+      const r = GELEES.dok.reels[Number(el.dataset.i)];
+      if (!r) return;
+      if (el.dataset.veld === "aantal") r.aantal = Math.max(0, Math.round(Number(el.value) || 0));
+      if (el.dataset.veld === "sleutel") r.sleutel = el.value;
+    });
+    const proef = $("#vr-dv-proef");
+    if (proef) GELEES.proef = proef.checked;
+    const nota = $("#vr-dv-nota");
+    if (nota) GELEES.nota = nota.value;
+  }
+
+  function sluit_dokument() {
+    GELEES = null;
+    teken_dokument_vorm(false);
+  }
+
+  async function stoor_dokument(g) {
+    g.preventDefault();
+    lees_vorm_in();
+    const { dok } = GELEES;
+    const status = $("#vr-druk-status");
+    if (!dok.reels.some((r) => r.sleutel && r.aantal > 0)) {
+      status.textContent = "Koppel minstens een boek aan 'n titel.";
+      return;
+    }
+    const knoppie = $('#vr-druk-vorm button[type="submit"]');
+    knoppie.disabled = true;
+    try {
+      await pos({
+        aksie: "drukbestelling",
+        id: dok.soort === "faktuur" && GELEES.hoort_by ? GELEES.hoort_by : undefined,
+        dokument: { soort: dok.soort, nommer: dok.nommer, datum: dok.datum, rekening_nr: dok.rekening_nr, klant: dok.klant, totaal_sent: dok.totaal_sent },
+        proef: !!GELEES.proef,
+        nota: GELEES.nota || "",
+        reels: dok.reels.map((r) => ({
+          kode: r.kode, beskrywing: r.beskrywing, afdeling: r.afdeling, aantal: r.aantal,
+          eenheidsprys_sent: r.eenheidsprys_sent, bedrag_sent: r.bedrag_sent, sleutel: r.sleutel || null,
+        })),
+      });
+      status.textContent = `${dok.soort === "faktuur" ? "Faktuur" : "Kwotasie"} ${dok.nommer} gestoor.`;
+      GELEES = null;
+      teken_dokument_vorm(false);
+      await laai();
+    } catch (fout) {
+      status.textContent = "Kon nie stoor nie: " + (fout.message || fout);
+      knoppie.disabled = false;
+    }
   }
 
   document.addEventListener("DOMContentLoaded", () => {

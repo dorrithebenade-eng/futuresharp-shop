@@ -16,6 +16,25 @@
 //   soort: "telling"   die getal op die rak, absoluut, op daardie oomblik
 //          "ontvang"   van die drukker ontvang (+)
 //          "aanpassing" met die hand reggestel (+ of -)
+//          "proef"     proefboeke (+ of -): in voorraad, maar NIE vir
+//                      verkoop nie. Hulle raak nooit die rak se getal nie.
+//   'n Ontvangs teen 'n drukbestelling dra ook drukbestelling: <id>.
+//
+// DRUKBESTELLINGS (Desember 2026), in dieselfde register:
+//   drukbestellings: { [id]: { id, kwotasie, kwotasie_datum, faktuur,
+//     faktuur_datum, rekening_nr, klant, totaal_sent, proef, betaal,
+//     betaal_op, gesluit, gesluit_op, nota, geskep_op, deur,
+//     reels: [{ kode, beskrywing, afdeling, aantal, eenheidsprys_sent,
+//               bedrag_sent, sleutel|null }] } }
+//   'n Drukbestelling tel as bestel sodra die kwotasie ontvang is (besluit
+//   9 Des 2026). Die belastingfaktuur merk dit net betaal. Wat ontvang is,
+//   word NIE op die reël gestoor nie: dit is die som van die ontvangs-
+//   bewegings met daardie drukbestelling se id. Een bron, dus kan 'n
+//   geskrapte ontvangs nie 'n verkeerde getal agterlaat nie.
+//   Gesluit = die res kom nie (die drukker het minder gelewer); die
+//   uitstaande getal tel dan nie meer nie.
+//   kodes: { [drukkerkode]: sleutel } — Groep 7 se vaste produkkode (GD2157)
+//   per voorraad-eenheid, een keer gekoppel en daarna self herken.
 //
 // DIE BEREKENING (niks word by 'n bestelling self gestoor nie)
 //   Op die rak = die laaste telling
@@ -25,7 +44,10 @@
 //   Gereserveer = harde kopieë in betaalde bestellings wat nog nie
 //                 afgehandel is nie.
 //   Beskikbaar = op die rak - gereserveer.
-//   Bestel = gereserveer + minimum - op die rak (nooit minder as 0 nie).
+//   By drukker = bestel in oop drukbestellings (nie proef nie) - ontvang.
+//   Bestel = gereserveer + minimum - op die rak - by drukker (nooit minder
+//            as 0 nie).
+//   Proefboeke = die som van die proef-bewegings.
 //   Onbetaal = harde kopieë in bestellings wat "Wag vir betaling" is. Dit
 //              tel nie mee nie, want die meeste verval.
 //
@@ -36,12 +58,51 @@ const { kry_store } = require("./_blob-store");
 
 const STORE = "voorraad";
 const SLEUTEL = "register";
-const SOORTE = ["telling", "ontvang", "aanpassing"];
+const SOORTE = ["telling", "ontvang", "aanpassing", "proef"];
 
 async function laai_register() {
   const store = kry_store(STORE);
   const r = await store.get(SLEUTEL, { type: "json" });
-  return r && typeof r === "object" && r.eenhede ? r : { eenhede: {} };
+  const reg = r && typeof r === "object" && r.eenhede ? r : { eenhede: {} };
+  if (!reg.drukbestellings || typeof reg.drukbestellings !== "object") reg.drukbestellings = {};
+  if (!reg.kodes || typeof reg.kodes !== "object") reg.kodes = {};
+  return reg;
+}
+
+// Wat van elke drukbestelling ontvang is, per eenheid: { [id]: { [sleutel]: n } }
+function ontvang_per_drukbestelling(register) {
+  const uit = {};
+  for (const [sleutel, e] of Object.entries(register.eenhede || {})) {
+    for (const bw of (e && e.bewegings) || []) {
+      if (!bw.drukbestelling || (bw.soort !== "ontvang" && bw.soort !== "proef")) continue;
+      const per = (uit[bw.drukbestelling] = uit[bw.drukbestelling] || {});
+      per[sleutel] = (per[sleutel] || 0) + (Number(bw.aantal) || 0);
+    }
+  }
+  return uit;
+}
+
+// Een drukbestelling met per reël wat ontvang en uitstaande is. 'n Eenheid
+// wat op twee reëls staan, word saam getel en dan in volgorde toegeken.
+function verryk_drukbestelling(d, ontvang) {
+  const per = Object.assign({}, ontvang[d.id] || {});
+  const reels = (d.reels || []).map((r) => {
+    let ontv = 0;
+    if (r.sleutel) {
+      ontv = Math.min(Number(r.aantal) || 0, per[r.sleutel] || 0);
+      per[r.sleutel] = (per[r.sleutel] || 0) - ontv;
+    }
+    const uitstaande = r.sleutel && !d.gesluit ? Math.max(0, (Number(r.aantal) || 0) - ontv) : 0;
+    return Object.assign({}, r, { ontvang: ontv, uitstaande });
+  });
+  const boeke = reels.filter((r) => r.sleutel);
+  const bestel = boeke.reduce((s, r) => s + (Number(r.aantal) || 0), 0);
+  const ontv = boeke.reduce((s, r) => s + r.ontvang, 0);
+  let stand = "bestel";
+  if (d.gesluit) stand = "gesluit";
+  else if (bestel > 0 && ontv >= bestel) stand = "ontvang";
+  else if (ontv > 0) stand = "gedeeltelik";
+  return Object.assign({}, d, { reels, stand, bestel_totaal: bestel, ontvang_totaal: ontv });
 }
 
 async function stoor_register(register) {
@@ -148,12 +209,27 @@ function afgehandel_op(b) {
 }
 
 async function bereken_voorraad() {
+  return (await bereken_alles()).eenhede;
+}
+
+async function bereken_alles() {
   const [register, produkte, bestellings, items] = await Promise.all([
     laai_register(),
     laai_alles("katalogus"),
     laai_alles("bestellings"),
     laai_alles("fisiese_items"),
   ]);
+
+  const ontvang = ontvang_per_drukbestelling(register);
+  const drukbestellings = Object.values(register.drukbestellings).map((d) => verryk_drukbestelling(d, ontvang));
+  const by_drukker = {}; // sleutel -> [{ id, kwotasie, uitstaande }]
+  for (const d of drukbestellings) {
+    if (d.proef || d.gesluit) continue;
+    for (const r of d.reels) {
+      if (!r.sleutel || r.uitstaande <= 0) continue;
+      (by_drukker[r.sleutel] = by_drukker[r.sleutel] || []).push({ id: d.id, kwotasie: d.kwotasie || d.faktuur, uitstaande: r.uitstaande });
+    }
+  }
 
   const item_name = {};
   for (const it of items) item_name[it.item_id] = it.formaat ? `${it.naam} (${it.formaat})` : it.naam;
@@ -217,11 +293,17 @@ async function bereken_voorraad() {
     }
   }
 
+  // 'n Eenheid wat net by die drukker of as proefboek bestaan, moet ook wys.
+  for (const sleutel of new Set([...Object.keys(by_drukker), ...Object.keys(register.eenhede)])) kry_eenheid(sleutel);
+
   // Die register daaroor.
   const uit = [];
   for (const e of Object.values(eenhede)) {
     const reg = register.eenhede[e.sleutel] || {};
-    const bewegings = (Array.isArray(reg.bewegings) ? reg.bewegings : []).slice().sort((a, b) => effektief_op(a).localeCompare(effektief_op(b)));
+    const alle_bewegings = (Array.isArray(reg.bewegings) ? reg.bewegings : []).slice().sort((a, b) => effektief_op(a).localeCompare(effektief_op(b)));
+    // Proefboeke staan apart: hulle raak nooit die rak se getal nie.
+    const proefboeke = alle_bewegings.filter((b) => b.soort === "proef").reduce((s, b) => s + (Number(b.aantal) || 0), 0);
+    const bewegings = alle_bewegings.filter((b) => b.soort !== "proef");
     const getel = bewegings.length > 0;
     let op_rak = null;
     let basis_op = null;
@@ -246,7 +328,9 @@ async function bereken_voorraad() {
     const onbetaal = e.onbetaal_lys.reduce((s, r) => s + r.aantal, 0);
     const minimum = Math.max(0, Math.round(Number(reg.minimum) || 0));
     const rak_vir_som = op_rak == null ? 0 : op_rak;
-    const vertoon = e.aktief || gereserveer > 0 || onbetaal > 0 || getel;
+    const drukker_lys = by_drukker[e.sleutel] || [];
+    const by_drukker_som = drukker_lys.reduce((s, d) => s + d.uitstaande, 0);
+    const vertoon = e.aktief || gereserveer > 0 || onbetaal > 0 || getel || by_drukker_som > 0 || proefboeke !== 0;
     if (!vertoon) continue;
     uit.push({
       sleutel: e.sleutel,
@@ -265,11 +349,14 @@ async function bereken_voorraad() {
       onbetaal,
       beskikbaar: op_rak == null ? null : op_rak - gereserveer,
       minimum,
-      bestel: Math.max(0, gereserveer + minimum - rak_vir_som),
+      by_drukker: by_drukker_som,
+      drukker_lys,
+      proefboeke,
+      bestel: Math.max(0, gereserveer + minimum - rak_vir_som - by_drukker_som),
       reservasies: e.reservasies,
       onbetaal_lys: e.onbetaal_lys,
       gelewer: e.gelewer_lys.filter((g) => g.afgetrek),
-      bewegings,
+      bewegings: alle_bewegings,
     });
   }
 
@@ -281,7 +368,12 @@ async function bereken_voorraad() {
     a.volgorde - b.volgorde ||
     a.naam.localeCompare(b.naam, "af")
   );
-  return uit;
+  // Drukbestellings: oop eerste, dan die nuutste.
+  drukbestellings.sort((a, b) =>
+    ((a.stand === "ontvang" || a.stand === "gesluit") ? 1 : 0) - ((b.stand === "ontvang" || b.stand === "gesluit") ? 1 : 0) ||
+    String(b.kwotasie_datum || b.faktuur_datum || "").localeCompare(String(a.kwotasie_datum || a.faktuur_datum || ""))
+  );
+  return { eenhede: uit, drukbestellings, kodes: register.kodes };
 }
 
-module.exports = { SOORTE, laai_register, stoor_register, bereken_voorraad, geldige_sleutel };
+module.exports = { SOORTE, laai_register, stoor_register, bereken_voorraad, bereken_alles, geldige_sleutel, ontvang_per_drukbestelling };

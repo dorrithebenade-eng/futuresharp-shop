@@ -2,13 +2,35 @@
 //
 // Aksies (POST, JSON):
 //   { aksie: "bewegings", soort, datum, faktuur, nota, rye: [{ sleutel, aantal }] }
-//       soort: telling | ontvang | aanpassing. Een inskrywing per ry.
+//       soort: telling | ontvang | aanpassing | proef. Een inskrywing per ry.
 //   { aksie: "minimum", sleutel, minimum }
 //   { aksie: "skrap", sleutel, id }     haal een inskrywing weg (tikfout)
+//
+// Drukbestellings (Desember 2026, sien _voorraad.js):
+//   { aksie: "drukbestelling", id?, dokument: { soort, nommer, datum,
+//       rekening_nr, klant, totaal_sent }, proef, nota,
+//       reels: [{ kode, beskrywing, afdeling, aantal, eenheidsprys_sent,
+//                 bedrag_sent, sleutel|null }] }
+//       Sonder id: 'n nuwe drukbestelling. Met id: die dokument hoort by 'n
+//       bestaande een (gewoonlik die faktuur by sy kwotasie); die reëls word
+//       vervang, want die faktuur is wat gehef is.
+//       GD-kodes word onthou: { kode: sleutel }.
+//   { aksie: "drukbestelling_betaal", id, betaal }
+//   { aksie: "drukbestelling_ontvang", id, datum, nota, rye: [{ sleutel, aantal }] }
+//       Boek 'n ontvangs (of proefboeke) teen die drukbestelling.
+//   { aksie: "drukbestelling_sluit", id, gesluit }   die res kom nie / heropen
+//   { aksie: "drukbestelling_skrap", id }   net as niks daarvan ontvang is nie
 
 const crypto = require("crypto");
 const { kry_gebruiker_en_kontroleer_rol } = require("./_rol-kontrole");
-const { SOORTE, laai_register, stoor_register, geldige_sleutel } = require("./_voorraad");
+const { SOORTE, laai_register, stoor_register, geldige_sleutel, ontvang_per_drukbestelling } = require("./_voorraad");
+
+const kort = (v, n) => String(v == null ? "" : v).trim().slice(0, n);
+const heel = (v) => {
+  const g = Math.round(Number(v));
+  return Number.isFinite(g) ? g : null;
+};
+const is_gd_kode = (k) => /^GD\d{2,8}$/i.test(String(k || "").trim());
 
 function geldige_datum(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(s || ""))) return null;
@@ -52,7 +74,7 @@ exports.handler = async (event, context) => {
       if (!Number.isFinite(aantal)) continue;
       if (soort === "telling" && aantal < 0) return antwoord(400, "'n Telling kan nie negatief wees nie");
       if (soort === "ontvang" && aantal <= 0) continue;
-      if (soort === "aanpassing" && aantal === 0) continue;
+      if ((soort === "aanpassing" || soort === "proef") && aantal === 0) continue;
       if (Math.abs(aantal) > 100000) return antwoord(400, "Getal te groot");
       geldig.push({ sleutel: r.sleutel, aantal });
     }
@@ -91,6 +113,131 @@ exports.handler = async (event, context) => {
     if (!e || e.bewegings.length === voor) return antwoord(404, "Inskrywing nie gevind nie");
     await stoor_register(register);
     return antwoord(200, { ok: true });
+  }
+
+  // ---------- Drukbestellings ----------
+
+  if (invoer.aksie === "drukbestelling") {
+    const dok = invoer.dokument || {};
+    const soort = dok.soort === "faktuur" ? "faktuur" : "kwotasie";
+    const nommer = kort(dok.nommer, 40);
+    if (!nommer) return antwoord(400, "Dokumentnommer ontbreek");
+    const datum = geldige_datum(dok.datum) || new Date().toISOString().slice(0, 10);
+    const rye = Array.isArray(invoer.reels) ? invoer.reels.slice(0, 200) : [];
+    const reels = [];
+    for (const r of rye) {
+      if (!r) continue;
+      const sleutel = r.sleutel ? String(r.sleutel) : null;
+      if (sleutel && !geldige_sleutel(sleutel)) return antwoord(400, "Ongeldige voorraad-eenheid");
+      const aantal = heel(r.aantal);
+      if (aantal == null || aantal < 0 || aantal > 100000) return antwoord(400, "Ongeldige hoeveelheid");
+      reels.push({
+        kode: kort(r.kode, 30),
+        beskrywing: kort(r.beskrywing, 160),
+        afdeling: kort(r.afdeling, 120),
+        aantal,
+        eenheidsprys_sent: heel(r.eenheidsprys_sent),
+        bedrag_sent: heel(r.bedrag_sent),
+        sleutel,
+      });
+    }
+    if (!reels.some((r) => r.sleutel && r.aantal > 0)) return antwoord(400, "Koppel minstens een reël aan 'n titel");
+
+    // Dieselfde dokument mag nie twee keer inkom nie.
+    const reeds = Object.values(register.drukbestellings).find((d) =>
+      d.id !== invoer.id && (soort === "faktuur" ? d.faktuur === nommer : d.kwotasie === nommer));
+    if (reeds) return antwoord(409, `${nommer} is reeds aangeteken`);
+
+    const op = new Date().toISOString();
+    let d;
+    if (invoer.id) {
+      d = register.drukbestellings[invoer.id];
+      if (!d) return antwoord(404, "Drukbestelling nie gevind nie");
+    } else {
+      const id = crypto.randomBytes(6).toString("hex");
+      d = register.drukbestellings[id] = { id, geskep_op: op, deur, betaal: false, gesluit: false, kwotasie: "", faktuur: "" };
+    }
+    if (soort === "faktuur") {
+      d.faktuur = nommer;
+      d.faktuur_datum = datum;
+      // 'n Belastingfaktuur kom ná betaling.
+      if (!d.betaal) { d.betaal = true; d.betaal_op = op; }
+    } else {
+      d.kwotasie = nommer;
+      d.kwotasie_datum = datum;
+    }
+    d.rekening_nr = kort(dok.rekening_nr, 20) || d.rekening_nr || "";
+    d.klant = kort(dok.klant, 80) || d.klant || "";
+    if (heel(dok.totaal_sent) != null) d.totaal_sent = heel(dok.totaal_sent);
+    d.proef = !!invoer.proef;
+    if (invoer.nota != null) d.nota = kort(invoer.nota, 200);
+    d.reels = reels;
+    d.bygewerk_op = op;
+
+    for (const r of reels) {
+      if (r.sleutel && is_gd_kode(r.kode)) register.kodes[r.kode.toUpperCase()] = r.sleutel;
+    }
+    await stoor_register(register);
+    return antwoord(200, { ok: true, id: d.id });
+  }
+
+  const druk = invoer.id ? register.drukbestellings[invoer.id] : null;
+  const druk_aksies = ["drukbestelling_betaal", "drukbestelling_ontvang", "drukbestelling_sluit", "drukbestelling_skrap"];
+  if (druk_aksies.includes(invoer.aksie) && !druk) return antwoord(404, "Drukbestelling nie gevind nie");
+
+  if (invoer.aksie === "drukbestelling_betaal") {
+    druk.betaal = !!invoer.betaal;
+    druk.betaal_op = druk.betaal ? new Date().toISOString() : null;
+    await stoor_register(register);
+    return antwoord(200, { ok: true });
+  }
+
+  if (invoer.aksie === "drukbestelling_sluit") {
+    druk.gesluit = !!invoer.gesluit;
+    druk.gesluit_op = druk.gesluit ? new Date().toISOString() : null;
+    await stoor_register(register);
+    return antwoord(200, { ok: true });
+  }
+
+  if (invoer.aksie === "drukbestelling_skrap") {
+    const ontv = ontvang_per_drukbestelling(register)[druk.id] || {};
+    if (Object.values(ontv).some((n) => n !== 0)) {
+      return antwoord(409, "Daar is reeds boeke teen hierdie drukbestelling ontvang. Skrap eers die ontvangs, of sluit die bestelling.");
+    }
+    delete register.drukbestellings[druk.id];
+    await stoor_register(register);
+    return antwoord(200, { ok: true });
+  }
+
+  if (invoer.aksie === "drukbestelling_ontvang") {
+    const datum = geldige_datum(invoer.datum);
+    if (!datum) return antwoord(400, "Ongeldige datum — verwag JJJJ-MM-DD");
+    const toegelaat = new Set((druk.reels || []).filter((r) => r.sleutel).map((r) => r.sleutel));
+    const geldig = [];
+    for (const r of Array.isArray(invoer.rye) ? invoer.rye.slice(0, 200) : []) {
+      if (!r || !toegelaat.has(r.sleutel)) continue;
+      const aantal = heel(r.aantal);
+      if (aantal == null || aantal <= 0) continue;
+      if (aantal > 100000) return antwoord(400, "Getal te groot");
+      geldig.push({ sleutel: r.sleutel, aantal });
+    }
+    if (!geldig.length) return antwoord(400, "Geen hoeveelhede om te ontvang nie");
+    const op = new Date().toISOString();
+    for (const r of geldig) {
+      eenheid(r.sleutel).bewegings.push({
+        id: crypto.randomBytes(6).toString("hex"),
+        soort: druk.proef ? "proef" : "ontvang",
+        aantal: r.aantal,
+        datum,
+        faktuur: druk.faktuur || druk.kwotasie || "",
+        drukbestelling: druk.id,
+        nota: kort(invoer.nota, 200),
+        op,
+        deur,
+      });
+    }
+    await stoor_register(register);
+    return antwoord(200, { ok: true, gestoor: geldig.length });
   }
 
   return antwoord(400, "Onbekende aksie");

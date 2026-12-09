@@ -234,3 +234,36 @@
 .vr-tabel th.vr-r:nth-child(6), .vr-tabel td.vr-r[data-l="Herbestelvlak"] { width: 112px; }
 @media (max-width: 640px) { .vr-tabel th.vr-r, .vr-tabel td.vr-r, .vr-tabel td.vr-r[data-l="Herbestelvlak"] { width: auto; } }
 #paneel-hoof .vr-tabel th { text-transform: none !important; letter-spacing: 0 !important; font-size: 12px; }
+
+/* ---------- Drukbestellings (Desember 2026) ---------- */
+/* Sien paneel-voorraad.js en drukker-groep7.js. */
+
+.vr-druk-oplaai { display: inline-block; cursor: pointer; margin: 0 0 6px; }
+.vr-druk-oplaai .kaart-aksie { display: inline-block; margin: 0; }
+
+.vr-druk-vorm { border: 1px dashed var(--teal); border-radius: 10px; padding: 14px 16px; margin: 6px 0 18px; background: #F7FBFA; }
+.vr-druk-vorm h4 { margin: 0 0 2px; font-size: 16px; }
+.vr-druk-vorm .vr-velde { grid-template-columns: 1fr; margin: 12px 0; }
+.vr-druk-proef-veld { display: flex; align-items: center; gap: 8px; font-size: 14px; color: inherit; }
+.vr-dv-tabel select.veld-invoer { width: 100%; min-width: 220px; height: 40px; margin: 0; }
+
+.vr-druk-kaart { border-top: 1px solid #EDEBE6; padding: 14px 0 6px; }
+.vr-druk-kaart:first-child { border-top: 0; }
+.vr-druk-kop { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+.vr-druk-kop b { font-size: 15px; }
+.vr-druk-kop .vr-grys { font-size: 13px; }
+.vr-druk-merke { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px; }
+.vr-druk-merk { font-size: 12px; border-radius: 6px; padding: 2px 8px; background: #EDEBE6; }
+.vr-druk-gedeeltelik, .vr-druk-onbetaal { background: #FDF5DF; }
+.vr-druk-ontvang, .vr-druk-betaal { background: #E8F4F1; }
+.vr-druk-gesluit { background: #EDEBE6; color: var(--grys-teks); }
+.vr-druk-proef { background: #EEE8F6; }
+.vr-druk-besk { display: block; font-size: 12px; color: var(--grys-teks); }
+.vr-druk-tabel td.vr-vet { font-weight: 600; }
+.vr-druk-kaart .vr-velde { grid-template-columns: 180px 1fr; margin: 10px 0 0; }
+
+@media (max-width: 640px) {
+  .vr-druk-kaart .vr-velde { grid-template-columns: 1fr; }
+  .vr-dv-tabel tr { grid-template-columns: 1fr; }
+  .vr-dv-tabel select.veld-invoer { min-width: 0; }
+}
