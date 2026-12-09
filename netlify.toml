@@ -67,6 +67,13 @@
 [functions."bestelling-laat-herinnering"]
   schedule = "30 4 * * *"
 
+# voorraad-waarskuwing (9 Des 2026): 'n opsomming aan die outeurs van die eie
+# titels waarvoor betaalde bestellings wag sonder genoeg boeke op die rak of by
+# die drukker. 10:00 en 14:00 UTC is 12:00 en 16:00 in Suid-Afrika. Geen pos as
+# niks kort is nie. Sien die lêer.
+[functions."voorraad-waarskuwing"]
+  schedule = "0 10,14 * * *"
+
 # Netlify Identity registrasie-instellings word via die Netlify-kontrolepaneel
 # gestel (nie hierdie lêer nie): "Oop registrasie" aan, standaard-rol by
 # registrasie = "koper" (via 'n Identity-triggerfunksie, sien
