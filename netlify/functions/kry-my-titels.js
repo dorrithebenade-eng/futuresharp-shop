@@ -157,7 +157,10 @@ exports.handler = async (event, context) => {
       const formaat_data =
         kry_formaat_data(inskrywing.produk, item.formaat, item.opsie) || null;
 
-      const aandeel = outeur_aandeel_sent(
+      // Handbestelling: direk aan die outeur betaal, dus geen deel uit die
+      // winkel nie. Die verkoop tel steeds.
+      const buite_winkel = !!(bestelling.paystack && bestelling.paystack.buite_winkel);
+      const aandeel = buite_winkel ? 0 : outeur_aandeel_sent(
         formaat_data && formaat_data.verdelings,
         outeur_id,
         (item.prys_sent || 0) - (item.druk_sent || 0)

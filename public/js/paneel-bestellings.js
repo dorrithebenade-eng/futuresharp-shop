@@ -46,6 +46,8 @@ function bou_bestelling_kaart(b) {
 
   const gratis_html = b.paystack && b.paystack.gratis_via_koepon
     ? `<p class="paneel-bestelling-koepon">🎁 100%-koepon — geen Paystack-transaksie nie</p>`
+    : b.paystack && b.paystack.buite_winkel
+    ? `<p class="paneel-bestelling-${b.paystack.geverifieer ? "koepon" : "waarskuwing"}">Handbestelling buite die winkel: ${b.paystack.geverifieer ? "direk aan die outeur betaal" : "nog nie betaal nie (direk aan die outeur)"}. Geen Paystack-transaksie nie.</p>`
     : "";
 
   // GESKENKE (sien netlify/functions/_geskenke.js)

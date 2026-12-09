@@ -424,6 +424,9 @@ exports.handler = async (event, context) => {
 
       // Geen Paystack-transaksie, geen beweging.
       if (o.paystack.gratis_via_koepon === true) continue;
+      // Handbestelling (skep-handbestelling.js): die koper het die outeur
+      // persoonlik betaal. Die geld het Future Sharp se bank nie bereik nie.
+      if (o.paystack.buite_winkel === true) continue;
 
       const totaal = Number(o.totaal_sent) || 0;
       if (totaal <= 0) continue;
