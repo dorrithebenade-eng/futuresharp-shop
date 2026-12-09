@@ -276,7 +276,8 @@ exports.handler = async (event, context) => {
   const verdeling_per_subrekening = {}; // { "ACCT_xxx": sent_bedrag }
   const koepon_gebruikte_items = {}; // kode -> items waarop dit toegepas is
 
-  // DRUKKOSTE EN AFLEWERING NA DIE OUTEUR (November 2026). 'n Boek met
+  // DRUKKOSTE NA DIE OUTEUR (November 2026; sedert 9 Desember 2026 net die
+  // drukkoste, die koerierkoste bly by die hoofrekening, sien onder). 'n Boek met
   // produk.druk_en_aflewering_aan = { rol_tipe, entiteit_id } (bv. "Ek het
   // jou by jou naam geroep": die outeur laat self druk en aflewer) stuur sy
   // drukkoste na daardie entiteit se subrekening i.p.v. die hoofrekening.
@@ -527,26 +528,13 @@ exports.handler = async (event, context) => {
       return { statusCode: 400, body: "Hierdie afleweringsopsie is nie beskikbaar vir soveel boeke nie. Kies deur-tot-deur." };
     }
     totaal_sent += afleweringskoste;
-    // Koerier na die outeur net as elke harde kopie na dieselfde subrekening gaan.
-    // Een ontvanger vir al die harde kopieë: die koerierkoste gaan na hom.
-    // Gemeng (bv. Eugene se boek saam met Dorrithé of Ignatius s'n): Dorrithé
-    // versend die pakkie, dus gaan dit na haar as sy een van die ontvangers is
-    // (28 November 2026). Anders bly dit by die hoofrekening.
-    const HOOF_VERSENDER = "dorrithe";
-    let aflewer_kode = druk_aan_per_harde_kopie[0];
-    if (!druk_aan_per_harde_kopie.every((k) => k === aflewer_kode)) {
-      aflewer_kode = Object.keys(druk_entiteit_per_kode).find(
-        (k) => druk_entiteit_per_kode[k] === HOOF_VERSENDER && druk_aan_per_harde_kopie.includes(k)
-      ) || null;
-    }
-    const aflewering_na_outeur = afleweringskoste > 0 && !!aflewer_kode;
-    if (!aflewering_na_outeur) fs_druk_aflewering_sent += afleweringskoste;
-    if (aflewering_na_outeur) {
-      verdeling_per_subrekening[aflewer_kode] = (verdeling_per_subrekening[aflewer_kode] || 0) + afleweringskoste;
-      const rek = (druk_en_aflewering_na[aflewer_kode] =
-        druk_en_aflewering_na[aflewer_kode] || { entiteit_id: druk_entiteit_per_kode[aflewer_kode], druk_sent: 0, aflewering_sent: 0 });
-      rek.aflewering_sent = afleweringskoste;
-    }
+    // KOERIERKOSTE NA DIE FUTURE SHARP-REKENING (9 Desember 2026). Die
+    // koerierkoste bly altyd by die hoofrekening, ook vir boeke met
+    // druk_en_aflewering_aan of aflewering_aan: daardie velde stuur nou net
+    // die DRUKKOSTE na die outeur. (Van 28 November tot 9 Desember 2026 het
+    // die koerierkoste die outeur gevolg as al die harde kopieë na dieselfde
+    // subrekening gegaan het.)
+    fs_druk_aflewering_sent += afleweringskoste;
   } else {
     aflewering = null;
   }

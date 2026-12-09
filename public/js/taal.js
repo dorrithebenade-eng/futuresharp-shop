@@ -779,6 +779,12 @@ const WOORDEBOEK = {
     en: "Please fill in the complete delivery address.",
   },
   gaan_na_betaling: { af: "Gaan na betaling", en: "Proceed to payment" },
+  // Onder die betaalknoppie (9 Desember 2026): kopers wat by die bank se
+  // bevestigingstap vassit, laat die betaling onvoltooid.
+  betaal_bank_wenk: {
+    af: "Jou bank kan vra dat jy die betaling in jou bank-app of met 'n OTP goedkeur. Hou jou foon byderhand. As die kaart nie deurgaan nie, kies die QR-kode.",
+    en: "Your bank may ask you to approve the payment in your banking app or with an OTP. Keep your phone at hand. If the card does not go through, choose the QR code.",
+  },
   besig: { af: "Besig …", en: "Processing …" },
   betaling_fout: {
     af: "Kon nie tans na betaling gaan nie — die betaalfunksie is dalk nog nie ontplooi/opgestel nie. Probeer weer, of kontak ons as dit voortduur.",

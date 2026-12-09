@@ -646,6 +646,7 @@ async function laai_vb() {
     ${bou_kontak_afdeling()}
     <div id="vb-foute" class="vb-foute" style="display:none;"></div>
     <button class="kaart-aksie vb-betaal-knoppie" id="gaan-na-betaling">${t("gaan_na_betaling")}</button>
+    <p class="vb-afdeling-nota vb-betaal-wenk" style="margin:10px 0 0;">${t("betaal_bank_wenk")}</p>
   `;
 
   // Aflewering vir harde kopieë (1 Desember 2026): elke opsie se bedrag volgens
