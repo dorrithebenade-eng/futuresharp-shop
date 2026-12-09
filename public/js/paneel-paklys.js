@@ -107,10 +107,10 @@
     return `<!DOCTYPE html><html lang="af"><head><meta charset="utf-8">
 <title>Paklyste ${e(vandag)}</title>
 <style>
-  @page { size: A4; margin: 14mm 14mm 16mm; }
+  @page { size: A4; margin: 20mm 20mm 22mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #1d1d1b; margin: 0; font-size: 11pt; }
-  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 14mm; } }
+  @media screen { body { max-width: 210mm; margin: 0 auto; padding: 20mm; } }
   .bladkop { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #1d1d1b; padding-bottom: 3mm; margin-bottom: 5mm; }
   .bladkop h1 { font-size: 15pt; margin: 0; }
   .bladkop span { font-size: 9.5pt; color: #555; }
