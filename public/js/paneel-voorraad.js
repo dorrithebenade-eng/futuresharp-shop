@@ -101,11 +101,12 @@
       </div>
       <div id="vr-keuse" class="vr-keuse" role="group" aria-label="Outeur"></div>
       <div class="vr-bo-reel">
-        <p id="vr-opsomming" class="vr-opsomming"></p>
+        <div id="vr-opsomming" class="vr-opsomming"></div>
         <ul class="vr-sleutel">
-          <li><span class="vr-sleutel-kol vr-stand-kort"></span>Kort</li>
-          <li><span class="vr-sleutel-kol vr-stand-gedek"></span>Gedek</li>
-          <li><span class="vr-sleutel-kol vr-stand-voorraad"></span>Voorraad, geen bestellings nie</li>
+          <li class="vr-sleutel-kop">Kleur van die ry:</li>
+          <li><span class="vr-sleutel-kol vr-stand-kort"></span>Tekort</li>
+          <li><span class="vr-sleutel-kol vr-stand-gedek"></span>Voldoende voorraad</li>
+          <li><span class="vr-sleutel-kol vr-stand-voorraad"></span>Voorraad, geen bestellings</li>
         </ul>
       </div>
       <p id="vr-status" class="vr-status" role="status"></p>
@@ -322,7 +323,7 @@
     return `
       <tr class="${stand} ${r.aktief ? "" : "vr-onaktief"}">
         <td class="vr-titel">
-          <button type="button" class="vr-geskiedenis-knoppie vr-titel-knoppie" data-sleutel="${e(r.sleutel)}" aria-expanded="${oop}" title="${oop ? "Versteek transaksies" : "Wys transaksies"}">${e(r.titel)}${r.item_naam ? ` · <span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</button>${r.aktief ? "" : ` <span class="vr-merk">onaktief</span>`}
+          <button type="button" class="vr-geskiedenis-knoppie vr-titel-knoppie" data-sleutel="${e(r.sleutel)}" aria-expanded="${oop}" title="${oop ? "Versteek transaksies" : "Wys transaksies"}">${e(r.titel)}${r.item_naam ? ` · <span class="vr-titel-item">${e(r.item_naam)}</span>` : ""}</button>${r.taal ? ` <span class="vr-merk vr-taal">${e({ af: "Afrikaans", en: "Engels" }[r.taal] || r.taal)}</span>` : ""}${r.aktief ? "" : ` <span class="vr-merk">onaktief</span>`}
         </td>
         <td class="vr-r" data-l="In voorraad">${r.getel ? nul(r.op_rak) : `<span class="vr-nul" title="Nog geen voorraadopname nie">–</span>`}</td>
         <td class="vr-r" data-l="Gereserveer" title="${e(reservasies)}">${oopmaak(r, r.gereserveer)}</td>
@@ -397,14 +398,16 @@
     const som = (f) => sigbaar.reduce((s, r) => s + (Number(f(r)) || 0), 0);
     const te_herbestel = sigbaar.filter((r) => r.bestel > 0).length;
     const sonder_opname = sigbaar.filter((r) => !r.getel && r.aktief).length;
+    // Elke getal met sy eie etiket en eenheid: boeke of titels.
+    const teël = (getal, etiket, klas = "") => `<div class="vr-teël ${klas}"><b>${getal}</b><span>${etiket}</span></div>`;
     $("#vr-opsomming").innerHTML = [
-      `<b>${som((r) => r.op_rak)}</b> in voorraad`,
-      `<b>${som((r) => r.gereserveer)}</b> gereserveer`,
-      `<b class="${te_herbestel ? "vr-kort" : ""}">${te_herbestel}</b> ${te_herbestel === 1 ? "titel" : "titels"} te herbestel`,
-      `<b>${som((r) => r.onbetaal)}</b> onbetaal`,
-      `<b>${som((r) => r.by_drukker)}</b> by drukker`,
-      ...(sonder_opname ? [`<b>${sonder_opname}</b> sonder voorraadopname`] : []),
-    ].map((x) => `<span>${x}</span>`).join(" · ");
+      teël(som((r) => r.op_rak), "boeke in voorraad"),
+      teël(som((r) => r.gereserveer), "boeke gereserveer vir betaalde bestellings"),
+      teël(som((r) => r.onbetaal), "boeke in bestellings wat op betaling wag"),
+      teël(som((r) => r.by_drukker), "boeke by die drukker, nog nie ontvang nie"),
+      teël(te_herbestel, te_herbestel === 1 ? "titel om te herbestel" : "titels om te herbestel", te_herbestel ? "vr-teël-kort" : ""),
+      ...(sonder_opname ? [teël(sonder_opname, sonder_opname === 1 ? "titel nog nooit getel nie" : "titels nog nooit getel nie")] : []),
+    ].join("");
   }
 
   async function laai() {
