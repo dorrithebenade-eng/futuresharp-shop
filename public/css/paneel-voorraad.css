@@ -324,3 +324,21 @@
 .vr-invoer-tabel input.veld-invoer.vr-dv-nv-naam,
 .vr-invoer-tabel input.veld-invoer.vr-nv-naam { width: 100%; max-width: none; text-align: left; margin: 6px 0 0; }
 .vr-invoer-tabel input.veld-invoer.vr-nv-naam { margin: 0; }
+
+/* ---------- Kolomspasiëring, finaal (9 Des 2026) ----------
+   Die vorige reëls het die getalkolomme op 78px gestel en die opskrifte laat
+   omvou. Rekenaar: elke opskrif op een reël, vaste breedte per kolom.
+   Foon: elke titel 'n kaart, die getalle in 'n rooster van vier kolomme met
+   die etiket klein bo die getal. */
+@media (min-width: 641px) {
+  .vr-tabel-houer .vr-tabel th.vr-r, .vr-tabel-houer .vr-tabel td.vr-r { width: 96px; white-space: nowrap; padding-left: 6px; padding-right: 10px; }
+  .vr-tabel-houer .vr-tabel th.vr-r:nth-child(7), .vr-tabel-houer .vr-tabel td.vr-r[data-l="Herbestelvlak"] { width: 108px; }
+}
+@media (max-width: 640px) {
+  .vr-tabel-houer .vr-tabel tr:not(.vr-groep):not(.vr-geskiedenis-ry) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; padding: 10px 12px 10px 16px; }
+  .vr-tabel-houer .vr-tabel td.vr-titel { grid-column: 1 / -1; padding: 0; }
+  .vr-tabel-houer .vr-tabel td[data-l] { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; font-size: 15px; font-weight: 600; min-width: 0; }
+  .vr-tabel-houer .vr-tabel td[data-l]::before { font-size: 11px; font-weight: 400; line-height: 1.2; white-space: nowrap; }
+  .vr-tabel-houer .vr-tabel td[data-l="Herbestelvlak"] { grid-column: span 2; }
+  .vr-tabel-houer .vr-tabel input.veld-invoer.vr-herbestelvlak { width: 52px; height: 28px; margin: 0; }
+}
