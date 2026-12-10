@@ -62,9 +62,11 @@ const PROVINSIES = [
   "KwaZulu-Natal", "Oos-Kaap", "Wes-Kaap", "Noord-Kaap",
 ];
 
-// Kassie en PEP: net tot by 'n sekere grootte (Pudo medium 10 kg, PAXI se groot sak 10 kg).
+// Kassie en PEP: net tot by 'n sekere grootte (PAXI se groot sak 10 kg).
+// Pudo volg Courier Guy se deur-tot-kassie-tarief, BTW en brandstof ingesluit:
+// 1-3 boeke klein kassie, 4-15 medium, 16-30 groot. Hersien maandeliks.
 const PUNT_TRAPPE = {
-  pudo: [{ tot: 5, sent: 9000 }, { tot: 15, sent: 10000 }, { tot: 30, sent: 13500 }],
+  pudo: [{ tot: 3, sent: 10000 }, { tot: 15, sent: 13000 }, { tot: 30, sent: 19500 }],
   paxi_stadig: [{ tot: 15, sent: 6500 }, { tot: 30, sent: 12500 }],
   paxi_vinnig: [{ tot: 15, sent: 11500 }, { tot: 30, sent: 14500 }],
 };

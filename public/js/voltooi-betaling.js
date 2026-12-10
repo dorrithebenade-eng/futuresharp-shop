@@ -39,7 +39,7 @@ function aflewer_opsies_plaaslik(n) {
   return {
     koerier_gauteng: trap([[15, 13500], [30, 22000]]) || elders,
     koerier_elders: elders,
-    pudo: trap([[5, 9000], [15, 10000], [30, 13500]]),
+    pudo: trap([[3, 10000], [15, 13000], [30, 19500]]),
     paxi_stadig: trap([[15, 6500], [30, 12500]]),
     paxi_vinnig: trap([[15, 11500], [30, 14500]]),
   };
