@@ -90,7 +90,9 @@ exports.handler = async (event, context) => {
 
   let gestuur_aan = null;
   if (stuur !== "niemand") {
-    const uitslag = await stuur_geskenkbewys(rekord, stuur === "koper" ? undefined : stuur);
+    const uitslag = stuur === "koper"
+      ? await stuur_geskenkbewys(rekord)
+      : await stuur_geskenkbewys(rekord, stuur, { ontvanger: true });
     gestuur_aan = uitslag && uitslag.ok ? (stuur === "koper" ? rekord.koper.epos : stuur) : null;
   }
 

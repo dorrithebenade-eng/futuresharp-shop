@@ -37,7 +37,7 @@ exports.handler = async (event, context) => {
     const epos = String(invoer.epos || "").trim();
     if (epos && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(epos)) return antwoord(400, { fout: "Ongeldige e-posadres" });
 
-    const uitslag = await stuur_geskenkbewys(rekord, epos || undefined);
+    const uitslag = await stuur_geskenkbewys(rekord, epos || undefined, { ontvanger: !!invoer.ontvanger && !!epos, vervang: !!invoer.vervang });
     if (!uitslag.ok) return antwoord(502, { fout: "Kon nie die e-pos stuur nie" });
     return antwoord(200, { ok: true });
   } catch (fout) {
