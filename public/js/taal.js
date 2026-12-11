@@ -700,6 +700,10 @@ const WOORDEBOEK = {
   aflewering_kies_provinsie: { af: "Kies jou provinsie", en: "Choose your province" },
   aflewering_provinsie_eers: { af: "Kies eers die provinsie", en: "Choose the province first" },
   aflewering_provinsie_verplig: { af: "Kies asseblief jou provinsie uit die lys.", en: "Please choose your province from the list." },
+  feesseisoen_drukker_nota: {
+    af: "Ons drukker is van 15 Desember tot 4 Januarie gesluit. Harde kopieë wat nou bestel word, kan dalk eers ná 4 Januarie gedruk en afgelewer word. E-boeke is steeds dadelik in jou leeskamer.",
+    en: "Our printer is closed from 15 December to 4 January. Hard copies ordered now may only be printed and delivered after 4 January. E-books are still available in your reading room straight away.",
+  },
   aflewering_pudo_nota: {
     af: "Ons stuur jou boeke na die Pudo-kassie wat jy kies. Jy kry 'n PIN per SMS om die kassie oop te maak.",
     en: "We send your books to the Pudo locker you choose. You get a PIN by SMS to open the locker.",
