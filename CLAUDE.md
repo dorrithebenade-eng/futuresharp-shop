@@ -92,6 +92,6 @@ Twee Afrihost SMTP-rekeninge: `EPOS_GEBRUIKER` (futuresharp@, winkel) en `EPOS_A
 6. Toetsfase-items word nie voortydig as probleme uitgelig nie. Dorrithé sê wanneer iets aandag nodig het.
 7. As sy "wanneer?" vra, wil sy hê dit moet nou gedoen word.
 
-## Plaaslike werk
+## Ontplooiing
 
-Dorrithé werk soms plaaslik in `C:\Users\dorri\Projekte\futuresharp-shop` met PowerShell. Veranderinge wat hier gestoot word, moet sy eers met `git pull` aftrek voordat sy plaaslik verder werk.
+Sedert 11 Desember 2026 stoot Claude self direk na `main` op GitHub; Netlify ontplooi outomaties. Dorrithé werk nie meer plaaslik of met PowerShell nie. Ná elke stoot sê Claude vir haar wat verander het.
