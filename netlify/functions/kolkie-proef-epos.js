@@ -4,7 +4,7 @@
 // Sodra 'n kind tot 20 geleer het, kry die ouer EEN e-pos met:
 //   - die kind se vordering,
 //   - 'n skakel na die betaalblad om KolKie oop te sluit,
-//   - 'n persoonlike koepon van 25% wat 14 dae geldig is.
+//   - 'n persoonlike koepon van 25% wat 7 dae geldig is.
 //
 // Die koepon is per gesin: dit is aan die ouer se e-posadres gebind
 // (epos_beperking), word een keer gebruik, en 'n tweede kind van dieselfde

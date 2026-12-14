@@ -16,7 +16,7 @@ const { kry_instelling, PUBLIEKE_WERF, skoon_epos } = require("./_kolkie");
 const { merk_proef } = require("./_kolkie-app");
 
 const AFSLAG_PCT = 25;
-const GELDIG_DAE = 14;
+const GELDIG_DAE = 7;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function maak_kode() {
@@ -148,10 +148,10 @@ async function bou_proef_pos(kind, koepon) {
     vordering,
     en
       ? `With the full programme you give ${n} the opportunity to develop number sense further, all the way to 100, and so lay a solid foundation on which Mathematics later builds. If ${n} has enjoyed it so far and you see its value, we would like to make it easier for you to carry on. You receive ${AFSLAG_PCT}% off, so the full programme costs ${na} instead of ${vol}, once-off and without a subscription.`
-      : `Met die volledige program gee julle vir ${n} die geleentheid om getalbegrip verder te ontwikkel tot by 100, en so 'n stewige fondasie te lê waarop Wiskunde later voortbou. As ${n} dit tot dusver geniet het en julle die waarde daarvan sien, maak ons dit graag vir julle makliker om verder te gaan. Julle kry ${AFSLAG_PCT}% afslag, sodat die volledige program ${na} kos in plaas van ${vol}, eenmalig en sonder intekening.`,
+      : `Met die volledige program gee julle vir ${n} die geleentheid om getalbegrip verder te ontwikkel tot by 100, en so 'n stewige grondslag te lê waarop Wiskunde later voortbou. As ${n} dit tot dusver geniet het en julle die waarde daarvan sien, maak ons dit graag vir julle makliker om verder te gaan. Julle kry ${AFSLAG_PCT}% afslag, sodat die volledige program ${na} kos in plaas van ${vol}, eenmalig en sonder intekening.`,
     en
-      ? `<b>Coupon: ${koepon.kode}</b>, valid for 14 days, until ${tot}`
-      : `<b>Koepon: ${koepon.kode}</b>, geldig vir 14 dae, tot ${tot}`,
+      ? `<b>Coupon: ${koepon.kode}</b>, valid for ${GELDIG_DAE} days, until ${tot}`
+      : `<b>Koepon: ${koepon.kode}</b>, geldig vir ${GELDIG_DAE} dae, tot ${tot}`,
     en
       ? `The coupon is already filled in on the payment page. After payment you receive an activation code, and ${n} carries on exactly where ${n} stopped. The progress stays saved, also if you decide later.`
       : `Die koepon is reeds op die betaalblad ingevul. Ná betaling kry jy 'n aktiveringskode, en ${n} speel net daar verder waar ${n} gestop het. Die vordering bly gestoor, ook as julle eers later besluit.`,
