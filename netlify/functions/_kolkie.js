@@ -1,22 +1,26 @@
 // KolKie-verkope (Desember 2026) — die gedeelde reëls.
 //
 // KolKie is Future Sharp se app vir getalbegrip (kolkie.futuresharp.co.za).
-// Die app stuur die ouer na Future Shop se eie betaalblad (/kolkie) met 'n
-// skakel wat die kind se KolKie-verwysing, die ouer se e-pos en die taal dra.
-// Future Shop neem die betaling deur Paystack en roep daarna KolKie se
-// ontvangspunt met Betaal. KolKie stoor self geen kaart- of bankbesonderhede.
+//
+// EERS BETAAL, DAN REGISTREER (besluit Dorrithé, 14 Desember 2026).
+// Die ouer (of onderwyser) betaal op Future Shop se betaalblad (/kolkie) vir
+// een of meer kinders. Ná betaling skep Future Shop 'n AKTIVERINGSKODE met
+// soveel PLEKKE as kinders. Die bevestigingsblad en die e-pos dra 'n knoppie
+// "Registreer jou kind" wat KolKie se registrasie oopmaak met die kode, die
+// e-pos en die taal reeds ingevul. KolKie vra Future Shop (kolkie-kode.js) of
+// die kode geldig is en merk 'n plek as gebruik wanneer 'n kind registreer.
+// 'n Skool se klaskode is dieselfde ding met meer plekke.
 //
 // HIERDIE LÊER IS DIE ENIGSTE PLEK VIR DIE REËLS. Die betaalblad, die
-// betaling, die webhook, die paneel en die terugroep lees almal hiervandaan,
-// sodat die prys wat die ouer sien en die bedrag wat Paystack vra nooit van
-// mekaar kan verskil nie.
+// betaling, die webhook, die paneel en KolKie se kontrolepunt lees almal
+// hiervandaan.
 //
 // Stores:
-//   kolkie               "instelling": prys, aanbod, verdeling, ontvangspunt
-//   kolkie-bestellings   een rekord per betaalpoging (KOL-JJJJMMDD-XXXXX)
-//   kolkie-verwysings    een rekord per KolKie-verwysing: is dit reeds betaal?
+//   kolkie               "instelling": prys, aanbod, verdeling
+//   kolkie-bestellings   een rekord per betaalpoging (KOL-JJJJMMDD-XXXXXXXX)
+//   kolkie-kodes         een rekord per aktiveringskode (KK-XXXX-XXXX)
 //
-// Geen geheime hier nie: die gedeelde sleutel vir die terugroep is die
+// Geen geheime hier nie: KolKie se gedeelde sleutel is die
 // omgewingsveranderlike KOLKIE_GEHEIM.
 
 const { kry_store } = require("./_blob-store");
@@ -26,27 +30,26 @@ const { stuur_epos } = require("./_stuur-epos");
 const PUBLIEKE_WERF = "https://futureshop.futuresharp.co.za";
 const KOLKIE_APP = "https://kolkie.futuresharp.co.za/";
 const INSTELLING_SLEUTEL = "instelling";
+const MAKS_KINDERS = 200;
+const KARAKTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 // ─────────────────────────────────────────────────────────────────────────
 // INSTELLING
 
 function verstek_instelling() {
   return {
-    prys_sent: 80000,
+    prys_sent: 80000, // per kind
     aanbod: {
       aktief: false,
-      prys_sent: 0,
+      prys_sent: 0, // per kind
       van: "", // JJJJ-MM-DD, ingesluit
       tot: "", // JJJJ-MM-DD, ingesluit
       beskrywing_af: "Bekendstellingsafslag",
       beskrywing_en: "Launch discount",
     },
     hosting_pct: 2.5,
-    // [{ vennoot_id, aandeel_pct }]. Leeg = Dorrithé en Ignatius gelyk,
-    // op naam uit die vennote-register (sien los_verdeling_op).
+    // [{ vennoot_id, aandeel_pct }]. Leeg = Dorrithé en Ignatius gelyk.
     verdeling: [],
-    ontvangspunt: "",
-    toetsmodus: true,
   };
 }
 
@@ -67,15 +70,12 @@ async function stoor_instelling(instelling) {
   await kry_store("kolkie").setJSON(INSTELLING_SLEUTEL, instelling);
 }
 
-// Die vennote (direkteure) met hul subrekeninge.
 async function kry_vennote() {
   const store = kry_store("vennote");
   const { blobs } = await store.list();
   return (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
 }
 
-// Die verdeling soos dit geld: die gestoorde lys, of die verstek (Dorrithé en
-// Ignatius, elk 50% van wat ná die fooi en hosting oorbly).
 async function los_verdeling_op(instelling, vennote) {
   const lys = vennote || (await kry_vennote());
   if (Array.isArray(instelling.verdeling) && instelling.verdeling.length) {
@@ -94,7 +94,6 @@ async function los_verdeling_op(instelling, vennote) {
 // ─────────────────────────────────────────────────────────────────────────
 // DATUMS
 
-// Vandag in Suid-Afrika (UTC+2), as JJJJ-MM-DD.
 function vandag_sa() {
   return new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -111,17 +110,16 @@ function aanbod_geld(instelling, op_dag) {
   const a = instelling.aanbod || {};
   if (!a.aktief) return false;
   const prys = Math.round(Number(a.prys_sent) || 0);
-  if (!(prys >= 0 && prys < instelling.prys_sent)) return false;
+  if (!(prys > 0 && prys < instelling.prys_sent)) return false;
   const dag = op_dag || vandag_sa();
   if (a.van && dag < a.van) return false;
   if (a.tot && dag > a.tot) return false;
   return true;
 }
 
-// Toets 'n koepon vir KolKie. Gee { koepon } of { fout_kode }.
 // Net koepons met formaat_beperking "kolkie" geld; die boeke en talks
-// aanvaar so 'n koepon nooit, en andersom.
-async function toets_kolkie_koepon(kode_rou, verwysing) {
+// aanvaar so 'n koepon nooit, en andersom. Een keer per e-posadres.
+async function toets_kolkie_koepon(kode_rou, epos) {
   const kode = String(kode_rou || "").trim().toUpperCase();
   if (!kode) return { fout_kode: "ONBEKEND" };
   const koepon = await kry_store("koepons").get(kode, { type: "json" });
@@ -130,35 +128,42 @@ async function toets_kolkie_koepon(kode_rou, verwysing) {
   if (koepon.verval_op && new Date(koepon.verval_op) < new Date()) return { fout_kode: "VERVAL" };
   if ((koepon.gebruike_tot_dusver || 0) >= koepon.maks_gebruike) return { fout_kode: "VOLGEBRUIK" };
   if (koepon.formaat_beperking !== "kolkie") return { fout_kode: "GEEN_TOEPASSING" };
-  if (verwysing && (koepon.gebruike_geskiedenis || []).some((g) => g.verwysing === verwysing)) {
-    return { fout_kode: "REEDS_GEBRUIK" };
-  }
+  if (epos && (koepon.gebruike_geskiedenis || []).some((g) => g.epos === epos)) return { fout_kode: "REEDS_GEBRUIK" };
   return { koepon };
 }
 
-function koepon_afslag(koepon, prys_sent) {
+// 'n Persentasie geld op die hele bedrag; 'n vaste bedrag een keer per
+// bestelling; 'n gratis-koepon maak die hele bestelling gratis.
+function koepon_afslag(koepon, bedrag_sent) {
   if (!koepon) return 0;
-  if (koepon.tipe === "gratis") return prys_sent;
-  if (koepon.afslag_tipe === "vaste_bedrag") return Math.min(prys_sent, Math.round(koepon.afslag_waarde));
-  return Math.min(prys_sent, Math.round((prys_sent * koepon.afslag_waarde) / 100));
+  if (koepon.tipe === "gratis") return bedrag_sent;
+  if (koepon.afslag_tipe === "vaste_bedrag") return Math.min(bedrag_sent, Math.round(koepon.afslag_waarde));
+  return Math.min(bedrag_sent, Math.round((bedrag_sent * koepon.afslag_waarde) / 100));
 }
 
-// Die volledige prysberekening. Gee altyd die ontleding terug wat die
-// betaalblad wys; met 'n ongeldige koepon is koepon_fout gestel en tel die
-// koepon nie.
-async function bereken_prys(instelling, koepon_kode, verwysing) {
-  const lys_prys_sent = Math.round(instelling.prys_sent);
+function skoon_getal(g) {
+  const n = Math.floor(Number(g) || 1);
+  return Math.min(Math.max(n, 1), MAKS_KINDERS);
+}
+
+async function bereken_prys(instelling, getal_in, koepon_kode, epos) {
+  const getal = skoon_getal(getal_in);
+  const per_kind_sent = Math.round(instelling.prys_sent);
   const aanbod = aanbod_geld(instelling);
-  const na_aanbod_sent = aanbod ? Math.round(instelling.aanbod.prys_sent) : lys_prys_sent;
+  const per_kind_na_aanbod = aanbod ? Math.round(instelling.aanbod.prys_sent) : per_kind_sent;
+  const lys_prys_sent = per_kind_sent * getal;
+  const na_aanbod_sent = per_kind_na_aanbod * getal;
   let koepon = null;
   let koepon_fout = null;
   if (koepon_kode) {
-    const k = await toets_kolkie_koepon(koepon_kode, verwysing);
+    const k = await toets_kolkie_koepon(koepon_kode, epos);
     if (k.fout_kode) koepon_fout = k.fout_kode;
     else koepon = k.koepon;
   }
   const koepon_afslag_sent = koepon_afslag(koepon, na_aanbod_sent);
   return {
+    getal,
+    per_kind_sent,
     lys_prys_sent,
     aanbod: aanbod
       ? {
@@ -179,9 +184,8 @@ async function bereken_prys(instelling, koepon_kode, verwysing) {
 //
 // Eers die Paystack-fooi as voorsiening (die minimum wat die hoofrekening
 // behou, sien _paystack-koste.js), dan hosting as 'n persentasie van wat
-// oorbly, dan die vennote se aandele van die res. Wat deur afronding
-// oorbly, bly in die hoofrekening. Die bedrae word by die betaling bereken
-// en in die bestelling gevries.
+// oorbly, dan die vennote se aandele van die res. Afronding bly in die
+// hoofrekening. Die bedrae word by die betaling bereken en gevries.
 
 function bereken_verdeling(bedrag_sent, hosting_pct, ontvangers) {
   const voorsiening_sent = Math.min(bedrag_sent, kry_minimum_hoofrekening_sent(bedrag_sent));
@@ -198,8 +202,6 @@ function bereken_verdeling(bedrag_sent, hosting_pct, ontvangers) {
   return { bedrag_sent, voorsiening_sent, na_fooi_sent, hosting_sent, dele };
 }
 
-// Paystack Split (persentasie, Future Sharp dra die fooi). Persentasies word
-// afgerond na onder, sodat die hoofrekening nooit minder kry as bereken nie.
 async function skep_split(bestelnommer, dele, bedrag_sent) {
   const per_kode = {};
   for (const d of dele) {
@@ -236,12 +238,7 @@ async function skep_split(bestelnommer, dele, bedrag_sent) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// INVOER
-
-function skoon_verwysing(v) {
-  const s = String(v || "").trim();
-  return /^[A-Za-z0-9_-]{4,64}$/.test(s) ? s : null;
-}
+// INVOER EN NOMMERS
 
 function skoon_epos(e) {
   const s = String(e || "").trim().toLowerCase();
@@ -252,62 +249,62 @@ function skoon_taal(t) {
   return String(t || "").toLowerCase() === "en" ? "en" : "af";
 }
 
+function lukraak(n) {
+  let s = "";
+  for (let i = 0; i < n; i++) s += KARAKTERS[Math.floor(Math.random() * KARAKTERS.length)];
+  return s;
+}
+
 function maak_bestelnommer() {
-  const d = vandag_sa().replace(/-/g, "");
-  const karakters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  let agter = "";
-  for (let i = 0; i < 5; i++) agter += karakters[Math.floor(Math.random() * karakters.length)];
-  return `KOL-${d}-${agter}`;
+  return `KOL-${vandag_sa().replace(/-/g, "")}-${lukraak(8)}`;
 }
 
-// Is hierdie verwysing reeds betaal?
-async function verwysing_betaal(verwysing) {
-  const r = await kry_store("kolkie-verwysings").get(verwysing, { type: "json" });
-  return r && r.status === "Betaal" ? r : null;
+function skoon_kode(k) {
+  const s = String(k || "").trim().toUpperCase().replace(/\s+/g, "");
+  return /^KK-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(s) ? s : null;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// TERUGROEP NA KOLKIE
+// AKTIVERINGSKODES
 
-async function stuur_terugroep(bestelling, instelling_in) {
-  const instelling = instelling_in || (await kry_instelling());
-  const nou = new Date().toISOString();
-  const adres = String(instelling.ontvangspunt || "").trim();
-  if (!adres) return { stand: "geen_adres", op: nou };
-  if (!process.env.KOLKIE_GEHEIM) return { stand: "geen_sleutel", op: nou };
-
-  const liggaam = {
-    geheim: process.env.KOLKIE_GEHEIM,
-    verwysing: bestelling.verwysing,
-    status: "Betaal",
-    faktuurnommer: bestelling.bestelnommer,
-    bedrag_sent: bestelling.bedrag_sent,
-    kode: bestelling.koepon ? bestelling.koepon.kode : "",
-    betaaldatum: datum_jjjj(bestelling.betaal_op || nou),
-    // Die huidige toetsmodus geld, ook by 'n herstuur; net die paneel se
-    // toetsterugroep (toets_vas) is altyd 'n toets.
-    toets: !!(bestelling.toets_vas || instelling.toetsmodus),
+async function skep_kode({ plekke, epos, taal, bestelnommer, bron, nota, deur }) {
+  const store = kry_store("kolkie-kodes");
+  let kode;
+  let pogings = 0;
+  do {
+    kode = `KK-${lukraak(4)}-${lukraak(4)}`;
+    pogings++;
+  } while ((await store.get(kode, { type: "json" })) && pogings < 8);
+  const rekord = {
+    kode,
+    plekke: skoon_getal(plekke),
+    gebruik: [],
+    epos: epos || "",
+    taal: taal || "af",
+    bestelnommer: bestelnommer || null,
+    bron: bron || "betaling",
+    nota: nota || "",
+    aktief: true,
+    geskep_op: new Date().toISOString(),
+    geskep_deur: deur || "stelsel",
   };
-  try {
-    const beheer = new AbortController();
-    const tydhouer = setTimeout(() => beheer.abort(), 10000);
-    const resp = await fetch(adres, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(liggaam),
-      redirect: "follow",
-      signal: beheer.signal,
-    });
-    clearTimeout(tydhouer);
-    const teks = (await resp.text().catch(() => "")).slice(0, 300);
-    return { stand: resp.ok ? "gestuur" : "misluk", op: nou, http: resp.status, antwoord: teks, toets: liggaam.toets };
-  } catch (fout) {
-    return { stand: "misluk", op: nou, fout: String((fout && fout.message) || fout).slice(0, 300), toets: liggaam.toets };
-  }
+  await store.setJSON(kode, rekord);
+  return rekord;
+}
+
+function kode_stand(rekord) {
+  const gebruik = (rekord.gebruik || []).length;
+  return { plekke: rekord.plekke, gebruik, oor: Math.max(0, rekord.plekke - gebruik) };
+}
+
+function registreer_skakel(kode, epos, taal) {
+  const q = new URLSearchParams({ kode, taal: taal || "af" });
+  if (epos) q.set("epos", epos);
+  return `${KOLKIE_APP}?${q.toString()}`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────
-// E-POS AAN DIE OUER
+// E-POS AAN DIE KOPER
 
 function rand(sent, taal) {
   const s = (Number(sent || 0) / 100).toFixed(2);
@@ -317,20 +314,18 @@ function rand(sent, taal) {
 function bou_epos(bestelling) {
   const en = bestelling.taal === "en";
   const r = (s) => rand(s, bestelling.taal);
-  const datum = datum_jjjj(bestelling.betaal_op);
+  const meer = bestelling.getal > 1;
+  const produk = en
+    ? `KolKie, full programme (${bestelling.getal} ${meer ? "children" : "child"})`
+    : `KolKie, volledige program (${bestelling.getal} ${meer ? "kinders" : "kind"})`;
   const kwitansie = [
     `${en ? "Order number" : "Bestelnommer"}: <b>${bestelling.bestelnommer}</b>`,
-    `${en ? "Date" : "Datum"}: ${datum}`,
-    `${en ? "Product" : "Produk"}: ${en ? "KolKie, full programme (one child)" : "KolKie, volledige program (een kind)"}`,
-    `${en ? "KolKie reference" : "KolKie-verwysing"}: ${bestelling.verwysing}`,
-    `${en ? "Price" : "Prys"}: ${r(bestelling.lys_prys_sent)}`,
+    `${en ? "Date" : "Datum"}: ${datum_jjjj(bestelling.betaal_op)}`,
+    `${en ? "Product" : "Produk"}: ${produk}`,
+    `${en ? "Price" : "Prys"}: ${r(bestelling.lys_prys_sent)}${meer ? ` (${bestelling.getal} × ${r(bestelling.per_kind_sent)})` : ""}`,
   ];
-  if (bestelling.aanbod) {
-    kwitansie.push(`${en ? bestelling.aanbod.beskrywing_en : bestelling.aanbod.beskrywing_af}: −${r(bestelling.aanbod.afslag_sent)}`);
-  }
-  if (bestelling.koepon) {
-    kwitansie.push(`${en ? "Coupon" : "Koepon"} ${bestelling.koepon.kode}: −${r(bestelling.koepon.afslag_sent)}`);
-  }
+  if (bestelling.aanbod) kwitansie.push(`${en ? bestelling.aanbod.beskrywing_en : bestelling.aanbod.beskrywing_af}: −${r(bestelling.aanbod.afslag_sent)}`);
+  if (bestelling.koepon) kwitansie.push(`${en ? "Coupon" : "Koepon"} ${bestelling.koepon.kode}: −${r(bestelling.koepon.afslag_sent)}`);
   kwitansie.push(`${en ? "Amount paid" : "Bedrag betaal"}: <b>${r(bestelling.bedrag_sent)}</b>`);
   kwitansie.push(
     bestelling.bedrag_sent > 0
@@ -338,23 +333,34 @@ function bou_epos(bestelling) {
       : en ? "Payment method: coupon" : "Betaalmetode: koepon"
   );
 
+  const kode_reel = meer
+    ? en
+      ? `Activation code: <b>${bestelling.kode}</b> (valid for ${bestelling.getal} children). Use the button below for each child, or give the code to whoever registers the child.`
+      : `Aktiveringskode: <b>${bestelling.kode}</b> (geldig vir ${bestelling.getal} kinders). Gebruik die knoppie hieronder vir elke kind, of gee die kode aan wie die kind registreer.`
+    : en
+      ? `Activation code: <b>${bestelling.kode}</b>. The button below opens KolKie's registration with the code already filled in.`
+      : `Aktiveringskode: <b>${bestelling.kode}</b>. Die knoppie hieronder maak KolKie se registrasie oop met die kode reeds ingevul.`;
+
   return {
     onderwerp: en ? `KolKie: payment received (${bestelling.bestelnommer})` : `KolKie: betaling ontvang (${bestelling.bestelnommer})`,
     opskrif: en ? "Payment received" : "Betaling ontvang",
     reels: [
-      en
-        ? `Your payment for KolKie has been received. The KolKie profile with reference <b>${bestelling.verwysing}</b> has been activated.`
-        : `U betaling vir KolKie is ontvang. Die KolKie-profiel met verwysing <b>${bestelling.verwysing}</b> is geaktiveer.`,
+      en ? "Your payment for KolKie has been received." : "U betaling vir KolKie is ontvang.",
+      kode_reel,
       `<b>${en ? "Receipt" : "Kwitansie"}</b><br>${kwitansie.join("<br>")}`,
       en
         ? "Received by Future Sharp NPC (registration number 2024/117444/08). This is a one-off payment; there is no subscription."
         : "Ontvang deur Future Sharp NPC (registrasienommer 2024/117444/08). Dit is 'n eenmalige betaling; daar is geen intekening nie.",
     ],
-    knoppie: { teks: en ? "Go to KolKie" : "Gaan na KolKie", url: KOLKIE_APP },
+    knoppie: {
+      teks: en ? (meer ? "Register a child" : "Register your child") : meer ? "Registreer 'n kind" : "Registreer jou kind",
+      url: registreer_skakel(bestelling.kode, bestelling.epos, bestelling.taal),
+      na: 1,
+    },
   };
 }
 
-async function stuur_ouer_epos(bestelling) {
+async function stuur_koper_epos(bestelling) {
   const e = bou_epos(bestelling);
   return stuur_epos({ aan: bestelling.epos, merk: "kolkie", ...e });
 }
@@ -362,10 +368,8 @@ async function stuur_ouer_epos(bestelling) {
 // ─────────────────────────────────────────────────────────────────────────
 // VOLTOOI 'N BESTELLING
 //
-// Drie paaie kom hier uit: die Paystack-webhook (die gesaghebbende een),
-// bevestig-kolkie-betaling.js (die ouer kom terug voordat die webhook gevuur
-// het) en die R0-pad in begin-kolkie-betaling.js. Idempotent: 'n tweede
-// oproep vir 'n betaalde bestelling doen niks.
+// Drie paaie: die Paystack-webhook (gesaghebbend), bevestig-kolkie-betaling.js
+// (die koper kom terug voor die webhook) en die R0-pad. Idempotent.
 
 async function merk_koepon_gebruik(kode, bestelling) {
   const store = kry_store("koepons");
@@ -377,7 +381,7 @@ async function merk_koepon_gebruik(kode, bestelling) {
     gebruike_tot_dusver: (koepon.gebruike_tot_dusver || 0) + 1,
     gebruike_geskiedenis: [
       ...(koepon.gebruike_geskiedenis || []),
-      { produk_slug: "kolkie", verwysing: bestelling.verwysing, bestelnommer: bestelling.bestelnommer, gebruik_op: new Date().toISOString() },
+      { produk_slug: "kolkie", epos: bestelling.epos, bestelnommer: bestelling.bestelnommer, gebruik_op: new Date().toISOString() },
     ],
   });
 }
@@ -402,6 +406,8 @@ async function voltooi_kolkie_bestelling(bestelnommer, paystack_data) {
     }
   }
 
+  // Merk eers betaal (sonder kode), sodat 'n gelyktydige tweede oproep
+  // hierbo stop; dan die kode.
   let betaal = {
     ...bestelling,
     status: "Betaal",
@@ -411,12 +417,10 @@ async function voltooi_kolkie_bestelling(bestelnommer, paystack_data) {
       : bestelling.paystack,
   };
   await store.setJSON(bestelnommer, betaal);
-  await kry_store("kolkie-verwysings").setJSON(bestelling.verwysing, {
-    verwysing: bestelling.verwysing,
-    status: "Betaal",
-    bestelnommer,
-    betaal_op: nou,
-  });
+
+  const kode = await skep_kode({ plekke: bestelling.getal, epos: bestelling.epos, taal: bestelling.taal, bestelnommer, bron: "betaling" });
+  betaal = { ...betaal, kode: kode.kode };
+  await store.setJSON(bestelnommer, betaal);
 
   if (bestelling.koepon && bestelling.koepon.kode) {
     try {
@@ -426,20 +430,13 @@ async function voltooi_kolkie_bestelling(bestelnommer, paystack_data) {
     }
   }
 
-  // Die terugroep en die e-pos mag die betaling nooit ongedaan maak nie.
-  let terugroep = null;
-  try {
-    terugroep = await stuur_terugroep(betaal);
-  } catch (fout) {
-    terugroep = { stand: "misluk", op: new Date().toISOString(), fout: String(fout && fout.message) };
-  }
   let epos = null;
   try {
-    epos = await stuur_ouer_epos(betaal);
+    epos = await stuur_koper_epos(betaal);
   } catch (fout) {
     epos = { ok: false, fout: String(fout && fout.message) };
   }
-  betaal = { ...betaal, terugroep, terugroep_geskiedenis: [terugroep], epos_gestuur: !!(epos && epos.ok) };
+  betaal = { ...betaal, epos_gestuur: !!(epos && epos.ok) };
   await store.setJSON(bestelnommer, betaal);
   return { ok: true };
 }
@@ -455,6 +452,7 @@ async function hanteer_kolkie_betaling(data) {
 
 module.exports = {
   PUBLIEKE_WERF,
+  MAKS_KINDERS,
   verstek_instelling,
   kry_instelling,
   stoor_instelling,
@@ -463,13 +461,16 @@ module.exports = {
   bereken_prys,
   bereken_verdeling,
   skep_split,
-  skoon_verwysing,
   skoon_epos,
   skoon_taal,
+  skoon_getal,
+  skoon_kode,
   maak_bestelnommer,
-  verwysing_betaal,
-  stuur_terugroep,
+  skep_kode,
+  kode_stand,
+  registreer_skakel,
   bou_epos,
+  stuur_koper_epos,
   voltooi_kolkie_bestelling,
   hanteer_kolkie_betaling,
 };

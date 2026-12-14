@@ -53,3 +53,17 @@ body { font: 400 16px/1.5 Fredoka, system-ui, sans-serif; }
 .kb-stand > p { color: var(--kb-sag); }
 .kb-voet { padding: 12px 18px; font-size: 12px; color: var(--kb-sag); text-align: center; border-top: 1px solid var(--kb-lyn); background: #fff; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .kb-knop:active { transform: none; } }
+
+/* Eers betaal, dan registreer (14 Desember 2026): e-pos, aantal kinders en
+   die aktiveringskode op die bevestiging. */
+.kb-veld { width: 100%; min-height: 48px; border: 2px solid var(--kb-lyn); border-radius: 14px; padding: 0 12px; font: 500 16px Fredoka, sans-serif; color: var(--kb-ink); background: #fff; }
+.kb-veld:focus { outline: 3px solid #F5B700; outline-offset: 1px; }
+.kb-getal-kaart { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+.kb-getal-kaart .kb-etiket { margin: 0; color: var(--kb-ink); font-size: 16px; }
+.kb-getal-kaart .kb-klein-reel { grid-column: 1 / -1; }
+.kb-getal { display: flex; align-items: center; gap: 10px; }
+.kb-getal button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--kb-g); background: #fff; color: var(--kb-g); font: 600 22px Fredoka, sans-serif; cursor: pointer; line-height: 1; }
+.kb-getal button[disabled] { border-color: var(--kb-lyn); color: var(--kb-lyn); cursor: default; }
+.kb-getal output { min-width: 32px; text-align: center; font-size: 22px; }
+.kb-kode-kaart { text-align: center; margin-top: 6px; }
+.kb-kode-groot { display: block; font-size: 26px; letter-spacing: 2px; margin-top: 4px; }

@@ -1,10 +1,16 @@
-// Personeel-beskermd — alles vir die paneel se KolKie-afdeling.
-// Die instelling, die vennote (vir die verdeling), die KolKie-koepons en die
-// verkope (nuutste eerste).
+// Personeel-beskermd — alles vir die paneel se KolKie-afdeling: die
+// instelling, die vennote (vir die verdeling), die aktiveringskodes, die
+// KolKie-koepons en die verkope (nuutste eerste).
 
 const { kry_store } = require("./_blob-store");
 const { kry_gebruiker_en_kontroleer_rol } = require("./_rol-kontrole");
-const { kry_instelling, kry_vennote, los_verdeling_op } = require("./_kolkie");
+const { kry_instelling, kry_vennote, los_verdeling_op, kode_stand, registreer_skakel } = require("./_kolkie");
+
+async function lees_almal(naam) {
+  const store = kry_store(naam);
+  const { blobs } = await store.list();
+  return (await Promise.all(blobs.map((b) => store.get(b.key, { type: "json" })))).filter(Boolean);
+}
 
 exports.handler = async (event, context) => {
   if (event.httpMethod !== "GET") return { statusCode: 405, body: "Metode nie toegelaat nie" };
@@ -15,33 +21,40 @@ exports.handler = async (event, context) => {
   const vennote = await kry_vennote();
   const verdeling = await los_verdeling_op(instelling, vennote);
 
-  const bstore = kry_store("kolkie-bestellings");
-  const { blobs } = await bstore.list();
-  const bestellings = (await Promise.all(blobs.map((b) => bstore.get(b.key, { type: "json" }))))
-    .filter(Boolean)
+  const bestellings = (await lees_almal("kolkie-bestellings"))
     .sort((a, b) => String(b.geskep_op).localeCompare(String(a.geskep_op)))
     .slice(0, 300)
     .map((b) => ({
       bestelnommer: b.bestelnommer,
-      verwysing: b.verwysing,
       epos: b.epos,
-      taal: b.taal,
+      getal: b.getal || 1,
       bedrag_sent: b.bedrag_sent,
-      lys_prys_sent: b.lys_prys_sent,
       koepon: b.koepon || null,
       status: b.status,
-      toets: !!b.toets,
+      kode: b.kode || null,
       geskep_op: b.geskep_op,
       betaal_op: b.betaal_op || null,
       split_fout: b.split_fout || null,
-      terugroep: b.terugroep || null,
       epos_gestuur: b.epos_gestuur === true,
     }));
 
-  const kstore = kry_store("koepons");
-  const klys = await kstore.list();
-  const koepons = (await Promise.all(klys.blobs.map((b) => kstore.get(b.key, { type: "json" }))))
-    .filter((k) => k && k.formaat_beperking === "kolkie")
+  const kodes = (await lees_almal("kolkie-kodes"))
+    .sort((a, b) => String(b.geskep_op).localeCompare(String(a.geskep_op)))
+    .slice(0, 500)
+    .map((k) => ({
+      kode: k.kode,
+      ...kode_stand(k),
+      aktief: !!k.aktief,
+      epos: k.epos || "",
+      bron: k.bron,
+      nota: k.nota || "",
+      bestelnommer: k.bestelnommer || null,
+      geskep_op: k.geskep_op,
+      skakel: registreer_skakel(k.kode, k.epos, k.taal),
+    }));
+
+  const koepons = (await lees_almal("koepons"))
+    .filter((k) => k.formaat_beperking === "kolkie")
     .map((k) => ({
       kode: k.kode,
       tipe: k.tipe,
@@ -62,6 +75,7 @@ exports.handler = async (event, context) => {
       vennote: vennote.map((v) => ({ vennoot_id: v.vennoot_id, naam: v.naam, het_subrekening: !!v.subrekening_kode })),
       sleutel_gestel: !!process.env.KOLKIE_GEHEIM,
       bestellings,
+      kodes,
       koepons,
     }),
   };

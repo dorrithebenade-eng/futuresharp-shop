@@ -24,7 +24,7 @@ exports.handler = async (event, context) => {
   const huidig = await kry_instelling();
 
   const prys_sent = Math.round(Number(invoer.prys_sent));
-  if (!Number.isFinite(prys_sent) || prys_sent < 1000) return fout("Die prys moet ten minste R10,00 wees");
+  if (!Number.isFinite(prys_sent) || prys_sent < 1000) return fout("Die prys per kind moet ten minste R10,00 wees");
 
   const a = invoer.aanbod || {};
   const aanbod = {
@@ -51,8 +51,6 @@ exports.handler = async (event, context) => {
   const som = verdeling.reduce((s, r) => s + r.aandeel_pct, 0);
   if (verdeling.length && Math.abs(som - 100) > 0.01) return fout(`Die aandele is saam ${som.toLocaleString("af-ZA")}%; dit moet 100% wees`);
 
-  const ontvangspunt = String(invoer.ontvangspunt || "").trim();
-  if (ontvangspunt && !/^https:\/\/[^\s]+$/.test(ontvangspunt)) return fout("Die ontvangspunt moet met https:// begin");
 
   const nuut = {
     ...huidig,
@@ -60,8 +58,6 @@ exports.handler = async (event, context) => {
     aanbod,
     hosting_pct,
     verdeling,
-    ontvangspunt,
-    toetsmodus: invoer.toetsmodus === true,
     bygewerk_op: new Date().toISOString(),
     bygewerk_deur: gebruiker.email,
   };

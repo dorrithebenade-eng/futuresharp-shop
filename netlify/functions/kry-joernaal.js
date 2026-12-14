@@ -640,7 +640,7 @@ exports.handler = async (event, context) => {
         }
 
         const naam = kolkie_nommer
-          ? `KolKie \u2014 ${(kolkie_bestelling && kolkie_bestelling.verwysing) || kolkie_nommer}`
+          ? `KolKie \u2014 ${kolkie_nommer}`
           : talk_nommer
           ? `FutureSharp Talks \u2014 ${talk_titel || talk_nommer}`
           : (t.metadata && t.metadata.course_name) || t.kursus_slak || t.verwysing;

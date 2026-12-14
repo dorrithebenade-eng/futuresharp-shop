@@ -1,7 +1,8 @@
 // paneel-kolkie.js — die KolKie-afdeling in die paneel (Desember 2026).
 //
-// Prys en aanbod, verdeling, die terugroep na KolKie, die KolKie-koepons en
-// die verkope. Die reëls self leef bediener-kant in
+// Prys en aanbod, verdeling, die aktiveringskodes (ook handkodes vir skole
+// en toetsers), die KolKie-koepons en die verkope. Eers betaal, dan
+// registreer: KolKie gebruik die kodes deur kolkie-kode.js. Die reëls self leef bediener-kant in
 // netlify/functions/_kolkie.js; die voorbeeldberekening hier volg dieselfde
 // formule (voorsiening vir die Paystack-fooi = 3,5% + R1,30, sien
 // _paystack-koste.js), sodat wat hier staan is wat by 'n betaling gebeur.
@@ -30,11 +31,11 @@
     afd.dataset.gebou = "1";
     afd.innerHTML = `
       <h2 class="paneel-afdeling-titel">KolKie</h2>
-      <p class="pk-hulp">Die verkoop van KolKie deur Future Shop. Die ouer betaal op futureshop.futuresharp.co.za/kolkie; die skakel kom uit die KolKie-app.</p>
+      <p class="pk-hulp">Die verkoop van KolKie deur Future Shop: eers betaal, dan registreer met die aktiveringskode.</p>
       <p id="pk-status" class="pk-status" role="status"></p>
       <form id="pk-vorm" autocomplete="off">
         <div class="pk-kaart">
-          <h3>Prys en aanbod</h3>
+          <h3>Prys en aanbod (per kind)</h3>
           <div class="pk-velde">
             <label class="pk-veld">Prys (R)<input id="pk-prys" inputmode="decimal"></label>
           </div>
@@ -58,21 +59,31 @@
           <div id="pk-som" class="pk-som"></div>
         </div>
 
-        <div class="pk-kaart">
-          <h3>Terugroep na KolKie</h3>
-          <p class="pk-hulp">Ná elke betaling roep Future Shop KolKie se ontvangspunt met Betaal. Die geheime sleutel staan in Netlify as KOLKIE_GEHEIM, nie hier nie. <span id="pk-sleutel"></span></p>
-          <div class="pk-velde"><label class="pk-veld pk-vol">KolKie se ontvangspunt (https://…)<input id="pk-ontvangspunt" placeholder="Adres nog nie ontvang nie"></label></div>
-          <label class="pk-merk"><input type="checkbox" id="pk-toets"> Toetsmodus: elke terugroep dra toets = true</label>
-          <div style="margin-top:10px"><button type="button" class="pk-klein-knop" id="pk-toets-stuur" style="margin-left:0">Stuur toetsterugroep</button> <span id="pk-toets-uitslag" class="pk-status"></span></div>
-        </div>
-
         <div class="pk-aksies"><button type="submit" class="kaart-aksie">Stoor</button></div>
       </form>
 
       <div class="pk-kaart">
-        <h3>Betaalskakel</h3>
-        <p class="pk-hulp">Die KolKie-app bou die skakel per kind. Die verwysing is KolKie se lukrake kode vir die profiel, nie die kind se naam nie.</p>
-        <code class="pk-skakel">https://futureshop.futuresharp.co.za/kolkie?verwysing=…&amp;epos=…&amp;taal=af</code>
+        <h3>Betaalblad</h3>
+        <p class="pk-hulp">Ouers en onderwysers betaal hier vir een of meer kinders en kry 'n aktiveringskode met soveel plekke. KolKie se knoppie "Registreer 'n kind" en die webblad skakel hierheen.</p>
+        <code class="pk-skakel">https://futureshop.futuresharp.co.za/kolkie?taal=af</code>
+        <p class="pk-hulp" style="margin:10px 0 0">KolKie se kontrolepunt vir die kodes: <code>/.netlify/functions/kolkie-kode</code>. <span id="pk-sleutel"></span></p>
+      </div>
+
+      <div class="pk-kaart">
+        <h3>Aktiveringskodes</h3>
+        <p class="pk-hulp">Elke betaling skep 'n kode. Skep hier self 'n kode vir 'n skool wat met 'n faktuur betaal het, vir toetsers, of om KolKie se kontrolepunt te toets.</p>
+        <form id="pk-kode-vorm" class="pk-velde" autocomplete="off">
+          <label class="pk-veld">Plekke (kinders)<input id="pk-kode-plekke" inputmode="numeric" value="1"></label>
+          <label class="pk-veld">E-posadres (opsioneel)<input id="pk-kode-epos" type="email"></label>
+          <label class="pk-veld">Taal<select id="pk-kode-taal"><option value="af">Afrikaans</option><option value="en">English</option></select></label>
+          <label class="pk-veld">Nota<input id="pk-kode-nota" maxlength="200" placeholder="bv. Laerskool …, faktuur FS/…"></label>
+          <div class="pk-veld" style="align-self:end"><button type="submit" class="kaart-aksie" style="margin:0">Skep kode</button></div>
+        </form>
+        <p id="pk-kode-status" class="pk-status"></p>
+        <div class="pk-tabel-houer"><table class="pk-tabel">
+          <thead><tr><th>Kode</th><th>Plekke</th><th>E-pos</th><th>Bron</th><th>Datum</th><th>Stand</th><th></th></tr></thead>
+          <tbody id="pk-kodes"></tbody>
+        </table></div>
       </div>
 
       <div class="pk-kaart">
@@ -84,7 +95,7 @@
       <div class="pk-kaart">
         <h3>Verkope</h3>
         <div class="pk-tabel-houer"><table class="pk-tabel">
-          <thead><tr><th>Datum</th><th>Bestelnommer</th><th>Verwysing</th><th>Ouer se e-pos</th><th>Bedrag</th><th>Status</th><th>Terugroep</th></tr></thead>
+          <thead><tr><th>Datum</th><th>Bestelnommer</th><th>E-pos</th><th>Kinders</th><th>Bedrag</th><th>Status</th><th>Kode</th></tr></thead>
           <tbody id="pk-verkope"></tbody>
         </table></div>
       </div>`;
@@ -96,8 +107,8 @@
       const k = g.target.closest("[data-weg]");
       if (k) { k.closest(".pk-vry").remove(); teken_som(); }
     });
-    $("#pk-toets-stuur").addEventListener("click", stuur_toets);
-    $("#pk-verkope").addEventListener("click", stuur_weer);
+    $("#pk-kode-vorm").addEventListener("submit", skep_kode);
+    $("#pk-kodes").addEventListener("click", hanteer_kode_klik);
   }
 
   function voeg_ry_by(vennoot_id, aandeel) {
@@ -162,9 +173,22 @@
     $("#pk-hosting").value = String(i.hosting_pct).replace(".", ",");
     $("#pk-verdeling").innerHTML = "";
     (DATA.verdeling || []).forEach((r) => voeg_ry_by(r.vennoot_id, String(Math.round(r.aandeel_pct * 100) / 100).replace(".", ",")));
-    $("#pk-ontvangspunt").value = i.ontvangspunt || "";
-    $("#pk-toets").checked = !!i.toetsmodus;
-    $("#pk-sleutel").textContent = DATA.sleutel_gestel ? "Die sleutel is gestel." : "Die sleutel is nog nie gestel nie.";
+    $("#pk-sleutel").textContent = DATA.sleutel_gestel ? "Die sleutel KOLKIE_GEHEIM is in Netlify gestel." : "Die sleutel KOLKIE_GEHEIM is nog nie in Netlify gestel nie.";
+
+    const kd = DATA.kodes || [];
+    $("#pk-kodes").innerHTML = kd.length
+      ? kd
+          .map((x) => `<tr>
+              <td><b>${e(x.kode)}</b>${x.nota ? `<br><small>${e(x.nota)}</small>` : ""}</td>
+              <td class="pk-n">${x.gebruik} van ${x.plekke}</td>
+              <td>${e(x.epos)}</td>
+              <td>${x.bron === "hand" ? "Paneel" : e(x.bestelnommer || "Betaling")}</td>
+              <td>${e(datum(x.geskep_op))}</td>
+              <td>${x.aktief ? '<span class="pk-st pk-st-b">Aktief</span>' : '<span class="pk-st pk-st-t">Afgeskakel</span>'}</td>
+              <td style="white-space:nowrap"><button type="button" class="pk-klein-knop" data-kopieer="${e(x.skakel)}">Kopieer skakel</button><button type="button" class="pk-klein-knop" data-plekke="${e(x.kode)}" data-huidig="${x.plekke}">Plekke</button><button type="button" class="pk-klein-knop" data-aktief="${e(x.kode)}" data-waarde="${x.aktief ? "0" : "1"}">${x.aktief ? "Skakel af" : "Skakel aan"}</button></td>
+            </tr>`)
+          .join("")
+      : `<tr><td colspan="7" class="pk-hulp">Nog geen kodes nie.</td></tr>`;
     teken_som();
 
     const k = DATA.koepons || [];
@@ -179,21 +203,14 @@
       ? b
           .map((x) => {
             const st = x.status === "Betaal" ? "pk-st-b" : x.status === "Wag vir betaling" ? "pk-st-w" : "pk-st-m";
-            const tr = x.terugroep;
-            let tr_html = "—";
-            if (x.status === "Betaal") {
-              const st2 = tr && tr.stand === "gestuur" ? "pk-st-b" : "pk-st-m";
-              const woord = !tr ? "Nie gestuur" : tr.stand === "gestuur" ? "Gestuur" : tr.stand === "geen_adres" ? "Geen adres" : tr.stand === "geen_sleutel" ? "Geen sleutel" : "Misluk";
-              tr_html = `<span class="pk-st ${st2}">${woord}${tr && tr.toets ? " (toets)" : ""}</span>${tr && tr.stand === "gestuur" ? "" : ` <button type="button" class="pk-klein-knop" data-weer="${e(x.bestelnommer)}">Stuur weer</button>`}`;
-            }
             return `<tr>
               <td>${e(datum(x.betaal_op || x.geskep_op))}</td>
-              <td>${e(x.bestelnommer)}${x.toets ? ' <span class="pk-st pk-st-t">Toets</span>' : ""}</td>
-              <td>${e(x.verwysing)}</td>
-              <td>${e(x.epos)}</td>
+              <td>${e(x.bestelnommer)}</td>
+              <td>${e(x.epos)}${x.status === "Betaal" && !x.epos_gestuur ? '<br><small style="color:#B3261E">E-pos nie gestuur nie</small>' : ""}</td>
+              <td class="pk-n">${x.getal}</td>
               <td class="pk-n">${rand(x.bedrag_sent)}${x.koepon ? `<br><small>${e(x.koepon.kode)}</small>` : ""}</td>
               <td><span class="pk-st ${st}">${e(x.status)}</span>${x.split_fout ? '<br><small style="color:#B3261E">Split misluk</small>' : ""}</td>
-              <td>${tr_html}</td>
+              <td>${e(x.kode || "—")}</td>
             </tr>`;
           })
           .join("")
@@ -232,8 +249,6 @@
       },
       hosting_pct: Number(String($("#pk-hosting").value).replace(",", ".")),
       verdeling: lees_verdeling(),
-      ontvangspunt: $("#pk-ontvangspunt").value.trim(),
-      toetsmodus: $("#pk-toets").checked,
     };
     s.textContent = "Stoor…";
     s.classList.remove("pk-fout");
@@ -253,45 +268,69 @@
     }
   }
 
-  function beskryf(t) {
-    if (!t) return "";
-    if (t.stand === "gestuur") return `Gestuur (HTTP ${t.http})${t.toets ? ", toets" : ""}.`;
-    if (t.stand === "geen_adres") return "Geen ontvangspunt gestoor nie.";
-    if (t.stand === "geen_sleutel") return "KOLKIE_GEHEIM is nie in Netlify gestel nie.";
-    return `Misluk${t.http ? ` (HTTP ${t.http})` : ""}${t.fout ? `: ${t.fout}` : ""}.`;
+  async function pos_kode(liggaam) {
+    const r = await fetch("/.netlify/functions/kolkie-skep-kode", {
+      method: "POST",
+      headers: { ...(await kop()), "Content-Type": "application/json" },
+      body: JSON.stringify(liggaam),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.fout || r.status);
+    return d.kode;
   }
 
-  async function stuur_toets() {
-    const u = $("#pk-toets-uitslag");
-    u.textContent = "Stuur…";
+  async function skep_kode(g) {
+    g.preventDefault();
+    const s = $("#pk-kode-status");
+    s.classList.remove("pk-fout");
+    s.textContent = "Skep…";
     try {
-      const r = await fetch("/.netlify/functions/kolkie-stuur-weer", {
-        method: "POST",
-        headers: { ...(await kop()), "Content-Type": "application/json" },
-        body: JSON.stringify({ toets: true }),
+      const k = await pos_kode({
+        plekke: Number($("#pk-kode-plekke").value) || 1,
+        epos: $("#pk-kode-epos").value.trim(),
+        taal: $("#pk-kode-taal").value,
+        nota: $("#pk-kode-nota").value.trim(),
       });
-      const d = await r.json().catch(() => ({}));
-      u.textContent = r.ok ? beskryf(d.terugroep) : d.fout || `Status ${r.status}`;
+      $("#pk-kode-vorm").reset();
+      await laai();
+      $("#pk-kode-status").textContent = `Kode ${k.kode} geskep (${k.plekke} plek${k.plekke === 1 ? "" : "ke"}).`;
     } catch (f) {
-      u.textContent = "Kon nie stuur nie.";
+      s.textContent = "Kon nie skep nie: " + (f.message || f);
+      s.classList.add("pk-fout");
     }
   }
 
-  async function stuur_weer(g) {
-    const k = g.target.closest("[data-weer]");
-    if (!k) return;
-    k.disabled = true;
+  async function hanteer_kode_klik(g) {
+    const s = $("#pk-kode-status");
+    const kopieer = g.target.closest("[data-kopieer]");
+    if (kopieer) {
+      try {
+        await navigator.clipboard.writeText(kopieer.dataset.kopieer);
+        s.textContent = "Registrasieskakel gekopieer.";
+      } catch (f) {
+        s.textContent = kopieer.dataset.kopieer;
+      }
+      return;
+    }
+    const plekke = g.target.closest("[data-plekke]");
+    const aktief = g.target.closest("[data-aktief]");
+    if (!plekke && !aktief) return;
+    let liggaam;
+    if (plekke) {
+      const nuut = window.prompt("Getal plekke vir " + plekke.dataset.plekke, plekke.dataset.huidig);
+      if (nuut == null) return;
+      liggaam = { kode: plekke.dataset.plekke, plekke: Number(nuut) };
+    } else {
+      liggaam = { kode: aktief.dataset.aktief, aktief: aktief.dataset.waarde === "1" };
+    }
+    s.classList.remove("pk-fout");
     try {
-      const r = await fetch("/.netlify/functions/kolkie-stuur-weer", {
-        method: "POST",
-        headers: { ...(await kop()), "Content-Type": "application/json" },
-        body: JSON.stringify({ bestelnommer: k.dataset.weer }),
-      });
-      const d = await r.json().catch(() => ({}));
-      $("#pk-status").textContent = `${k.dataset.weer}: ${r.ok ? beskryf(d.terugroep) : d.fout || r.status}`;
+      await pos_kode(liggaam);
       await laai();
+      $("#pk-kode-status").textContent = "Bygewerk.";
     } catch (f) {
-      k.disabled = false;
+      s.textContent = "Kon nie bywerk nie: " + (f.message || f);
+      s.classList.add("pk-fout");
     }
   }
 
