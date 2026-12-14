@@ -85,6 +85,12 @@ const KURSUS_KATEGORIE = "learnworlds-kursusse";
 // die paneelbord geskep met die naam "FutureSharp Talks".
 const TALKS_KATEGORIE = "futuresharp-talks";
 
+// KOLKIE (Desember 2026). Soos 'n talk: geen faktuur of winkelbestelling nie,
+// dus in tak 4 uit die Paystack-transaksie geboek. Die vennote se dele gaan
+// deur die Split; wat in die hoofrekening bly, boek onder hierdie kategorie.
+// Die kategorie word in die paneelbord geskep met die naam "KolKie".
+const KOLKIE_KATEGORIE = "kolkie";
+
 function dag(iso) {
   return String(iso || "").slice(0, 10);
 }
@@ -614,10 +620,31 @@ exports.handler = async (event, context) => {
           }
         }
 
-        const naam = talk_nommer
+        // KolKie: die verdeling en die hosting uit die KolKie-bestelling.
+        const kolkie_nommer = t.metadata && t.metadata.kolkie_bestelnommer;
+        let kolkie_bestelling = null;
+        if (kolkie_nommer) {
+          try {
+            kolkie_bestelling = await kry_store("kolkie-bestellings").get(String(kolkie_nommer), { type: "json" });
+            if (kolkie_bestelling && kolkie_bestelling.verdeling) {
+              hosting_ingebring_sent += Number(kolkie_bestelling.verdeling.hosting_sent) || 0;
+            }
+          } catch { /* die beskrywing val dan terug op die verwysing */ }
+        }
+        if (kolkie_bestelling && kolkie_bestelling.split_code && kolkie_bestelling.verdeling_per_subrekening && !verdeel) {
+          const na_vennote = Object.values(kolkie_bestelling.verdeling_per_subrekening).reduce((a, v) => a + (Number(v) || 0), 0);
+          if (na_vennote > 0) {
+            verdeel = true;
+            behou = Math.max(0, bedrag - na_vennote);
+          }
+        }
+
+        const naam = kolkie_nommer
+          ? `KolKie \u2014 ${(kolkie_bestelling && kolkie_bestelling.verwysing) || kolkie_nommer}`
+          : talk_nommer
           ? `FutureSharp Talks \u2014 ${talk_titel || talk_nommer}`
           : (t.metadata && t.metadata.course_name) || t.kursus_slak || t.verwysing;
-        const besk = talk_nommer ? naam : `Paystack \u2014 ${naam}`;
+        const besk = talk_nommer || kolkie_nommer ? naam : `Paystack \u2014 ${naam}`;
 
         // TWEE TOETSE, EN ALBEI MOET SLAAG VOOR DIT 'N KURSUSVERKOOP IS.
         //
@@ -629,7 +656,9 @@ exports.handler = async (event, context) => {
         //   2. Geen verdeling nie. Is daar een, is wat behou word die fooi
         //      plus die hosting -- 'n heffing, nie 'n verkoop nie, want die
         //      kursus self is deur die ontwikkelaar verkoop.
-        const kategorie = talk_nommer
+        const kategorie = kolkie_nommer
+          ? KOLKIE_KATEGORIE
+          : talk_nommer
           ? TALKS_KATEGORIE
           : t.kursus_slak && !verdeel ? KURSUS_KATEGORIE : "diensinkomste";
 

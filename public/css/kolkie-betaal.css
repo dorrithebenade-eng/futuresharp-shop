@@ -1,0 +1,55 @@
+/* KolKie-betaalblad (Desember 2026). KolKie se eie kleure en lettertipes
+   (KolKie Stylgids): koraal, blougroen, room; Fredoka, Andika vir syfers. */
+:root {
+  --kb-k: #FF491B;
+  --kb-kd: #C2330C;
+  --kb-g: #00A291;
+  --kb-ink: #1D2540;
+  --kb-sag: #5E6480;
+  --kb-room: #FFF8EC;
+  --kb-lyn: #E7DCC6;
+  --kb-reg: #2E9D5A;
+  --kb-fout: #B3261E;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; background: var(--kb-room); color: var(--kb-ink); }
+body { font: 400 16px/1.5 Fredoka, system-ui, sans-serif; }
+.kb { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+.kb-kop { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--kb-lyn); }
+.kb-logo { height: 38px; width: auto; }
+.kb-taal { display: flex; background: #fff; border: 2px solid var(--kb-lyn); border-radius: 99px; padding: 2px; }
+.kb-taal button { border: 0; background: none; font: 600 14px Fredoka, sans-serif; padding: 6px 12px; min-height: 36px; border-radius: 99px; color: var(--kb-sag); cursor: pointer; }
+.kb-taal button[aria-pressed="true"] { background: var(--kb-g); color: #fff; }
+.kb-lyf { flex: 1; padding: 22px 18px 26px; }
+.kb-lyf h1 { font: 600 27px/1.15 Fredoka, sans-serif; margin: 0 0 6px; }
+.kb-lyf > p { color: var(--kb-sag); margin: 0 0 16px; }
+.kb-laai { color: var(--kb-sag); }
+.kb-kaart { background: #fff; border: 2px solid var(--kb-lyn); border-radius: 22px; padding: 16px; margin-bottom: 14px; }
+.kb-ry { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.kb-ry .kb-n, .kb-n { font-family: Andika, Fredoka, sans-serif; white-space: nowrap; }
+.kb-oud { text-decoration: line-through; color: var(--kb-sag); }
+.kb-af { color: var(--kb-reg); }
+.kb-klein-reel { font-size: 13px; color: var(--kb-sag); }
+.kb-tot { border-top: 2px dashed var(--kb-lyn); margin-top: 8px; padding-top: 10px; font-weight: 600; font-size: 18px; align-items: baseline; }
+.kb-tot .kb-n { color: var(--kb-k); font-size: 24px; }
+.kb-etiket { display: block; font-size: 14px; color: var(--kb-sag); margin-bottom: 6px; }
+.kb-kode { display: flex; gap: 8px; }
+.kb-kode input { flex: 1; min-height: 46px; border: 2px solid var(--kb-lyn); border-radius: 14px; padding: 0 12px; font: 500 16px Fredoka, sans-serif; text-transform: uppercase; color: var(--kb-ink); }
+.kb-kode button, .kb-kode .kb-tweede, .kb-tweede { min-height: 46px; border-radius: 14px; border: 0; background: var(--kb-g); color: #fff; font: 600 15px Fredoka, sans-serif; padding: 0 16px; cursor: pointer; }
+.kb-kode .kb-tweede, .kb-tweede { background: #fff; color: var(--kb-g); box-shadow: inset 0 0 0 2px var(--kb-g); }
+.kb-melding { font-size: 14px; margin: 8px 0 0; }
+.kb-melding.kb-is-fout { color: var(--kb-fout); }
+.kb-info .kb-ry span:first-child { color: var(--kb-sag); }
+.kb-info b { font-weight: 600; overflow-wrap: anywhere; text-align: right; }
+.kb-knop { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 56px; border: 0; border-radius: 18px; background: var(--kb-k); color: #fff; font: 600 19px Fredoka, sans-serif; box-shadow: 0 5px 0 var(--kb-kd); margin: 6px 0 12px; cursor: pointer; text-decoration: none; }
+.kb-knop:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--kb-kd); }
+.kb-knop[disabled] { opacity: .6; cursor: default; }
+.kb-knop:focus-visible, .kb-kode button:focus-visible, .kb-taal button:focus-visible { outline: 3px solid #F5B700; outline-offset: 3px; }
+.kb-klein { font-size: 13px; color: var(--kb-sag); text-align: center; margin: 0; }
+.kb-stand { text-align: center; padding-top: 10px; }
+.kb-merk { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px; font-size: 32px; color: #fff; background: var(--kb-reg); }
+.kb-merk.kb-wag { background: #F5B700; }
+.kb-merk.kb-oop { background: var(--kb-sag); }
+.kb-stand > p { color: var(--kb-sag); }
+.kb-voet { padding: 12px 18px; font-size: 12px; color: var(--kb-sag); text-align: center; border-top: 1px solid var(--kb-lyn); background: #fff; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .kb-knop:active { transform: none; } }

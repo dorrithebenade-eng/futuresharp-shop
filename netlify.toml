@@ -111,6 +111,13 @@
   status = 200
   force = true
 
+# KOLKIE-BETAALBLAD (Desember 2026). Die KolKie-app stuur ouers na
+# /kolkie?verwysing=...&epos=...&taal=... Sien netlify/functions/_kolkie.js.
+[[redirects]]
+  from = "/kolkie"
+  to = "/kolkie.html"
+  status = 200
+
 # FUTURESHARP TALKS (September 2026).
 #
 # /talks is die FST-blad. /talks/<slug> is 'n talk se eie bladsy; dit word

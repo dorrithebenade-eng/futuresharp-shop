@@ -551,13 +551,14 @@ function wys_koepons_lys(koepons) {
     .map((koepon) => {
       // 'n Talk-koepon (FutureSharp Talks) se produk_slug is 'n talk se slug.
       const is_talk = koepon.formaat_beperking === "video";
+      const is_kolkie = koepon.formaat_beperking === "kolkie";
       const boeke = koepon_boeke_lys(koepon);
       const boek_teks = boeke.length
         ? boeke.map((slug) => {
             const produk = produkte_kas.find((p) => p.slug === slug);
             return produk ? produk.titel : slug;
           }).join(", ")
-        : is_talk ? "Enige talk" : t("paneel_koepon_enige_boek");
+        : is_kolkie ? "KolKie" : is_talk ? "Enige talk" : t("paneel_koepon_enige_boek");
       const tipe_teks =
         koepon.tipe === "afslag"
           ? koepon.afslag_tipe === "vaste_bedrag"
@@ -571,6 +572,8 @@ function wys_koepons_lys(koepons) {
           ? t("paneel_koepon_formaat_hardekopie")
           : koepon.formaat_beperking === "leen"
           ? t("paneel_koepon_formaat_leen")
+          : is_kolkie
+          ? "KolKie"
           : is_talk
           ? `Talk${koepon.spreker_id ? ` (spreker: ${koepon.spreker_id})` : ""}`
           : t("paneel_koepon_formaat_albei");
@@ -721,7 +724,11 @@ async function open_koepon_vorm_vir_wysig(koepon) {
   stel("koepon-vorm-soort", koepon.soort === "lojaliteit" ? "lojaliteit" : "veldtog");
   document.getElementById("koepon-vorm-vereis-besit").checked = koepon.vereis_besit === true;
 
-  if (koepon.formaat_beperking === "video" && typeof pkt_pas_vorm_aan === "function") {
+  if (koepon.formaat_beperking === "kolkie" && typeof pkk_pas_vorm_aan === "function") {
+    // KolKie-koepon: geen boeke, outeur of soort nie (paneel-koepon-kolkie.js).
+    if (typeof pkt_pas_vorm_aan === "function") await pkt_pas_vorm_aan();
+    pkk_pas_vorm_aan();
+  } else if (koepon.formaat_beperking === "video" && typeof pkt_pas_vorm_aan === "function") {
     // Talk-koepon: wys die talk- en sprekerkeuses en wag tot hulle gelaai is.
     await pkt_pas_vorm_aan();
     stel("koepon-vorm-talk", koepon.produk_slug || "");

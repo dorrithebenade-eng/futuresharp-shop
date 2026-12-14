@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>KolKie · Future Shop</title>
+  <link rel="icon" href="images/kolkie/logo.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/kolkie-betaal.css">
+</head>
+<body>
+  <!-- KolKie-betaalblad (Desember 2026). Die KolKie-app stuur die ouer hierheen
+       met ?verwysing=...&epos=...&taal=af|en. Ná Paystack kom die ouer terug met
+       ?bestelnommer=... Sien js/kolkie-betaal.js en netlify/functions/_kolkie.js. -->
+  <main class="kb">
+    <header class="kb-kop">
+      <img src="images/kolkie/logo-3d.webp" alt="KolKie" class="kb-logo" width="300" height="80">
+      <div class="kb-taal" role="group" aria-label="Taal / Language">
+        <button type="button" data-taal="af">AF</button>
+        <button type="button" data-taal="en">EN</button>
+      </div>
+    </header>
+
+    <section class="kb-lyf" id="kb-lyf" aria-live="polite">
+      <p class="kb-laai" data-i18n="kb_besig">Besig…</p>
+    </section>
+
+    <footer class="kb-voet" data-i18n="kb_voet">Future Shop · Future Sharp NPC</footer>
+  </main>
+
+  <script src="js/taal.js"></script>
+  <script src="js/kolkie-betaal.js"></script>
+</body>
+</html>

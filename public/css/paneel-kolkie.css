@@ -1,0 +1,33 @@
+/* paneel-kolkie.css — die KolKie-afdeling in die paneel (Desember 2026). */
+.pk-kaart { border: 1px solid #E8E6E1; border-radius: 12px; padding: 16px 18px; margin: 0 0 16px; background: #fff; max-width: 900px; }
+.pk-kaart h3 { font-family: var(--font-opskrif); font-size: 17px; margin: 0 0 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pk-hulp { font-size: 13px; color: var(--grys-teks); margin: 0 0 12px; }
+.pk-velde { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.pk-veld { display: grid; gap: 4px; font-size: 12.5px; color: var(--grys-teks); }
+.pk-veld input, .pk-veld select { width: 100%; font: inherit; font-size: 14px; color: var(--swart); border: 1px solid #CFCAC0; border-radius: 8px; min-height: 38px; padding: 6px 10px; background: #fff; }
+.pk-vol { grid-column: 1 / -1; }
+.pk-merk { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--swart); margin: 10px 0 0; }
+.pk-verdeling { display: grid; gap: 8px; margin: 10px 0; }
+.pk-vry { display: grid; grid-template-columns: minmax(0, 1fr) 110px 40px; gap: 8px; align-items: center; }
+.pk-vry select, .pk-vry input { font: inherit; font-size: 14px; border: 1px solid #CFCAC0; border-radius: 8px; min-height: 38px; padding: 6px 10px; }
+.pk-vry button { min-height: 38px; border: 1px solid #CFCAC0; border-radius: 8px; background: #fff; cursor: pointer; }
+.pk-som { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; font-size: 13.5px; background: #F5F4F1; border-radius: 8px; padding: 10px 12px; margin-top: 8px; max-width: 520px; }
+.pk-som span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.pk-som .pk-totaal { font-weight: 600; border-top: 1px solid #DCDAD4; padding-top: 4px; }
+.pk-skakel { font-family: monospace; font-size: 12.5px; background: #F5F4F1; border-radius: 6px; padding: 6px 8px; overflow-wrap: anywhere; display: block; margin-top: 4px; }
+.pk-aksies { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 4px 0 20px; }
+.pk-aksies .kaart-aksie { margin: 0; }
+.pk-status { font-size: 13.5px; color: var(--grys-teks); min-height: 20px; }
+.pk-status.pk-fout { color: #B3261E; }
+.pk-tabel-houer { overflow-x: auto; }
+.pk-tabel { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pk-tabel th { text-align: left; font-weight: 500; color: var(--grys-teks); border-bottom: 1px solid #E8E6E1; padding: 6px; white-space: nowrap; }
+.pk-tabel td { padding: 7px 6px; border-bottom: 1px solid #EEECE7; vertical-align: top; }
+.pk-tabel td.pk-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pk-st { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pk-st-b { background: #DDF1EC; color: #2E7D71; }
+.pk-st-w { background: #FFF1D6; color: #8A5A00; }
+.pk-st-m { background: #FBE3E1; color: #B3261E; }
+.pk-st-t { background: #E8E6E1; color: #5B5B5B; }
+.pk-klein-knop { border: 1px solid #2E7D71; color: #2E7D71; background: #fff; border-radius: 7px; font: 600 12px var(--font-liggaam); padding: 3px 9px; cursor: pointer; margin-left: 4px; }
+@media (max-width: 640px) { .pk-vry { grid-template-columns: minmax(0, 1fr) 90px 40px; } }

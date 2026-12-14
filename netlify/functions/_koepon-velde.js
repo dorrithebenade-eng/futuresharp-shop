@@ -7,7 +7,9 @@
 // hier nie: skep-koepon.js stel hulle by die skep, en wysig-koepon.js behou
 // hulle uit die bestaande rekord.
 
-const GELDIGE_FORMATE = ["eboek", "harde_kopie", "leen", "albei", "video"];
+// "kolkie" = 'n KolKie-koepon (sien _kolkie.js); net die KolKie-betaalblad
+// aanvaar dit.
+const GELDIGE_FORMATE = ["eboek", "harde_kopie", "leen", "albei", "video", "kolkie"];
 
 // Gee { velde } terug, of { fout } by 'n ongeldige invoer.
 function bou_koepon_velde(invoer) {
@@ -24,6 +26,7 @@ function bou_koepon_velde(invoer) {
     : invoer.produk_slug ? [invoer.produk_slug] : [];
   let produk_slugs = [...new Set(ruwe_lys.map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 100);
   if (invoer.formaat_beperking === "video") produk_slugs = produk_slugs.slice(0, 1);
+  if (invoer.formaat_beperking === "kolkie") produk_slugs = [];
   const produk_slug = produk_slugs.length === 1 ? produk_slugs[0] : null;
   const outeur_id = invoer.outeur_id ? String(invoer.outeur_id).trim() : null;
   // Net vir talk-koepons: beperk tot die talks van een spreker.

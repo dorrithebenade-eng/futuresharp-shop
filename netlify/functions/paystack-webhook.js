@@ -10,6 +10,7 @@
 const crypto = require("crypto");
 const { hanteer_faktuur_betaling } = require("./_faktuur-betaling");
 const { hanteer_talk_betaling } = require("./_talk-betaling");
+const { hanteer_kolkie_betaling } = require("./_kolkie");
 const { kry_store } = require("./_blob-store");
 const { stuur_outeur_kennisgewings } = require("./_kennisgewing-outeur");
 const { stuur_koper_bevestiging } = require("./_kennisgewing-koper");
@@ -119,6 +120,13 @@ exports.handler = async (event) => {
   // _talk-betaling.js, net soos die fakture hierbo.
   if (data.metadata && data.metadata.fst_bestelnommer) {
     return await hanteer_talk_betaling(data);
+  }
+
+  // KOLKIE (Desember 2026). begin-kolkie-betaling.js stuur
+  // `kolkie_bestelnommer` in die metadata saam. Die hele KolKie-kant leef in
+  // _kolkie.js, soos die talks hierbo.
+  if (data.metadata && data.metadata.kolkie_bestelnommer) {
+    return await hanteer_kolkie_betaling(data);
   }
 
   // 'N KURSUS VAN DIE CHECKOUT-WERF. NIE ONS S'N NIE, EN DIT IS REG SO.

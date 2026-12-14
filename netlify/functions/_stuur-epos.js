@@ -149,6 +149,8 @@ const MERKE = {
    ouer se terugvoerverslag lees soos 'n rekening van 'n vreemde kantoor. */
 MERKE.speelslim = { ...MERKE.faktuur, boonste: "FUTURE SHARP", onderste: "Speel-Slim" };
 MERKE.playsmart = { ...MERKE.faktuur, boonste: "FUTURE SHARP", onderste: "Play-Smart" };
+/* KOLKIE (Desember 2026): die winkel se posbus, met KolKie in die kop. */
+MERKE.kolkie = { ...MERKE.winkel, boonste: "FUTURE SHARP", onderste: "KolKie" };
 
 function kry_merk(naam) {
   return MERKE[naam] || MERKE.winkel;
