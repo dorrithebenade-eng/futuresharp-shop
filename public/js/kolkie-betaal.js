@@ -111,7 +111,7 @@
           : `<form class="kb-kode" id="kb-kode-vorm"><input id="kb-kode" autocomplete="off" placeholder="${e(t("kb_koepon_plek"))}" maxlength="24"><button type="submit">${e(t("kb_pas_toe"))}</button></form>`}
         ${m ? `<p class="kb-melding ${m.fout ? "kb-is-fout" : ""}" role="status">${e(m.teks)}</p>` : ""}
       </div>
-      <button type="button" class="kb-knop" id="kb-betaal">${e(t("kb_betaal"))} ${rand(p.bedrag_sent)}</button>
+      <button type="button" class="kb-knop" id="kb-betaal">${p.bedrag_sent > 0 ? `${e(t("kb_betaal"))} ${rand(p.bedrag_sent)}` : e(t("kb_kry_kode"))}</button>
       <p class="kb-melding kb-is-fout" id="kb-betaal-fout" role="status" hidden></p>
       <p class="kb-klein">${e(t("kb_metode"))}<br>${e(t("kb_eenmalig"))}</p>`;
     toestand.melding = null;
@@ -178,7 +178,7 @@
       fout.hidden = false;
     }
     knop.disabled = false;
-    knop.textContent = `${t("kb_betaal")} ${rand(toestand.p.bedrag_sent)}`;
+    knop.textContent = toestand.p.bedrag_sent > 0 ? `${t("kb_betaal")} ${rand(toestand.p.bedrag_sent)}` : t("kb_kry_kode");
   }
 
   // ── Terug van Paystack ──────────────────────────────────────────────

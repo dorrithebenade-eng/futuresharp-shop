@@ -4218,6 +4218,7 @@ const WOORDEBOEK = {
   kb_registreer_meer: { af: "Registreer 'n kind", en: "Register a child" },
   kb_kode_hulp_een: { af: "Die kode en die kwitansie is aan {e} gestuur.", en: "The code and the receipt have been sent to {e}." },
   kb_kode_hulp_meer: { af: "Gebruik die knoppie vir elke kind, of gee die kode aan wie die kind registreer. Die kode en die kwitansie is aan {e} gestuur.", en: "Use the button for each child, or give the code to whoever registers the child. The code and the receipt have been sent to {e}." },
+  kb_kry_kode: { af: "Kry die aktiveringskode", en: "Get the activation code" },
   kb_voet: { af: "Future Shop · Future Sharp NPC", en: "Future Shop · Future Sharp NPC" },
 
 };
