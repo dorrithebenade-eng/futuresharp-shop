@@ -341,16 +341,23 @@ function bou_epos(bestelling) {
       ? `Activation code: <b>${bestelling.kode}</b>. The button below opens KolKie's registration with the code already filled in.`
       : `Aktiveringskode: <b>${bestelling.kode}</b>. Die knoppie hieronder maak KolKie se registrasie oop met die kode reeds ingevul.`;
 
+  const gratis = !(bestelling.bedrag_sent > 0);
   return {
-    onderwerp: en ? `KolKie: payment received (${bestelling.bestelnommer})` : `KolKie: betaling ontvang (${bestelling.bestelnommer})`,
-    opskrif: en ? "Payment received" : "Betaling ontvang",
+    onderwerp: gratis
+      ? en ? `KolKie: order received (${bestelling.bestelnommer})` : `KolKie: bestelling ontvang (${bestelling.bestelnommer})`
+      : en ? `KolKie: payment received (${bestelling.bestelnommer})` : `KolKie: betaling ontvang (${bestelling.bestelnommer})`,
+    opskrif: gratis ? (en ? "Order received" : "Bestelling ontvang") : en ? "Payment received" : "Betaling ontvang",
     reels: [
-      en ? "Your payment for KolKie has been received." : "U betaling vir KolKie is ontvang.",
+      gratis
+        ? en ? "Your order for KolKie has been received. No payment is required." : "U bestelling vir KolKie is ontvang. Geen betaling is nodig nie."
+        : en ? "Your payment for KolKie has been received." : "U betaling vir KolKie is ontvang.",
       kode_reel,
-      `<b>${en ? "Receipt" : "Kwitansie"}</b><br>${kwitansie.join("<br>")}`,
-      en
-        ? "Received by Future Sharp NPC (registration number 2024/117444/08). This is a one-off payment; there is no subscription."
-        : "Ontvang deur Future Sharp NPC (registrasienommer 2024/117444/08). Dit is 'n eenmalige betaling; daar is geen intekening nie.",
+      `<b>${gratis ? (en ? "Order" : "Bestelling") : en ? "Receipt" : "Kwitansie"}</b><br>${kwitansie.join("<br>")}`,
+      gratis
+        ? en ? "Issued by Future Sharp NPC (registration number 2024/117444/08)." : "Uitgereik deur Future Sharp NPC (registrasienommer 2024/117444/08)."
+        : en
+          ? "Received by Future Sharp NPC (registration number 2024/117444/08). This is a one-off payment; there is no subscription."
+          : "Ontvang deur Future Sharp NPC (registrasienommer 2024/117444/08). Dit is 'n eenmalige betaling; daar is geen intekening nie.",
     ],
     knoppie: {
       teks: en ? (meer ? "Register a child" : "Register your child") : meer ? "Registreer 'n kind" : "Registreer jou kind",

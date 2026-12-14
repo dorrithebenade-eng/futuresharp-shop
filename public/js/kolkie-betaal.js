@@ -113,7 +113,7 @@
       </div>
       <button type="button" class="kb-knop" id="kb-betaal">${p.bedrag_sent > 0 ? `${e(t("kb_betaal"))} ${rand(p.bedrag_sent)}` : e(t("kb_kry_kode"))}</button>
       <p class="kb-melding kb-is-fout" id="kb-betaal-fout" role="status" hidden></p>
-      <p class="kb-klein">${e(t("kb_metode"))}<br>${e(t("kb_eenmalig"))}</p>`;
+      <p class="kb-klein">${p.bedrag_sent > 0 ? `${e(t("kb_metode"))}<br>${e(t("kb_eenmalig"))}` : e(t("kb_gratis_reel"))}</p>`;
     toestand.melding = null;
 
     const epos_veld = document.getElementById("kb-epos");
@@ -193,12 +193,13 @@
 
   function stand_betaal(d) {
     const meer = d.getal > 1;
-    const hulp = (meer ? t("kb_kode_hulp_meer") : t("kb_kode_hulp_een")).replace("{e}", `<b>${e(d.epos)}</b>`);
+    const gratis = !(d.bedrag_sent > 0);
+    const hulp = t(`kb_kode_hulp_${meer ? "meer" : "een"}${gratis ? "_gratis" : ""}`).replace("{e}", `<b>${e(d.epos)}</b>`);
     lyf.innerHTML = `
       <div class="kb-stand">
         <div class="kb-merk">✓</div>
-        <h1>${e(t("kb_ontvang_titel"))}</h1>
-        <p>${e(meer ? t("kb_ontvang_meer").replace("{n}", d.getal) : t("kb_ontvang_een"))}</p>
+        <h1>${e(t(gratis ? "kb_bestel_titel" : "kb_ontvang_titel"))}</h1>
+        <p>${e((meer ? t(gratis ? "kb_bestel_meer" : "kb_ontvang_meer") : t(gratis ? "kb_bestel_een" : "kb_ontvang_een")).replace("{n}", d.getal))}</p>
         <a class="kb-knop" href="${e(d.registreer)}">${e(meer ? t("kb_registreer_meer") : t("kb_registreer_een"))}</a>
         <div class="kb-kaart kb-kode-kaart">
           <span class="kb-etiket">${e(t("kb_kode"))}</span>
