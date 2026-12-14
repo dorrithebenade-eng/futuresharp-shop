@@ -128,6 +128,8 @@ async function toets_kolkie_koepon(kode_rou, epos) {
   if (koepon.verval_op && new Date(koepon.verval_op) < new Date()) return { fout_kode: "VERVAL" };
   if ((koepon.gebruike_tot_dusver || 0) >= koepon.maks_gebruike) return { fout_kode: "VOLGEBRUIK" };
   if (koepon.formaat_beperking !== "kolkie") return { fout_kode: "GEEN_TOEPASSING" };
+  // Persoonlike koepon (proef-e-pos): geld net vir die gesin se eie e-posadres.
+  if (koepon.epos_beperking && (!epos || koepon.epos_beperking !== epos)) return { fout_kode: "ANDER_EPOS" };
   if (epos && (koepon.gebruike_geskiedenis || []).some((g) => g.epos === epos)) return { fout_kode: "REEDS_GEBRUIK" };
   return { koepon };
 }

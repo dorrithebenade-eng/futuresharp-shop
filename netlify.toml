@@ -74,6 +74,13 @@
 [functions."voorraad-waarskuwing"]
   schedule = "0 10,14 * * *"
 
+# kolkie-proef-epos (14 Des 2026): elke uur, kwart oor. Ouers van KolKie-
+# profiele wat tot 20 geleer het en nog nie oopgesluit is nie, kry een e-pos
+# met 'n persoonlike koepon van 25% (14 dae geldig). Geen pos tussen 20:00 en
+# 07:00 SA-tyd nie. Sien die lêer.
+[functions."kolkie-proef-epos"]
+  schedule = "15 * * * *"
+
 # Netlify Identity registrasie-instellings word via die Netlify-kontrolepaneel
 # gestel (nie hierdie lêer nie): "Oop registrasie" aan, standaard-rol by
 # registrasie = "koper" (via 'n Identity-triggerfunksie, sien

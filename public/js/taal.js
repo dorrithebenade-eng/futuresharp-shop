@@ -4203,6 +4203,7 @@ const WOORDEBOEK = {
   kb_k_VERVAL: { af: "Hierdie koepon het verval.", en: "This coupon has expired." },
   kb_k_VOLGEBRUIK: { af: "Hierdie koepon is reeds ten volle gebruik.", en: "This coupon has been fully used." },
   kb_k_GEEN_TOEPASSING: { af: "Hierdie koepon geld nie vir KolKie nie.", en: "This coupon does not apply to KolKie." },
+  kb_k_ANDER_EPOS: { af: "Hierdie koepon geld net vir die e-posadres waarheen dit gestuur is.", en: "This coupon only applies to the email address it was sent to." },
   kb_k_REEDS_GEBRUIK: { af: "Hierdie koepon is reeds vir hierdie verwysing gebruik.", en: "This coupon has already been used for this reference." },
   kb_getal: { af: "Aantal kinders", en: "Number of children" },
   kb_per_kind: { af: "per kind", en: "per child" },

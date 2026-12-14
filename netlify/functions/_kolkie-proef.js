@@ -1,0 +1,121 @@
+// KolKie: die e-pos aan 'n ouer wanneer die kind die getalle tot 20 bemeester
+// het (die einde van die gratis bekendstelling). Bewoording goedgekeur deur
+// Dorrithé, 14 Desember 2026. Gebruik deur kolkie-proef-epos.js (geskeduleer)
+// en kolkie-proef-toets.js (personeel stuur 'n voorbeeld aan hulself).
+//
+// Die gids vir ouers word as PDF aangeheg. Die PDF leef by die KolKie-app
+// (gids.pdf en gids-en.pdf) en word elke keer vars afgelaai, sodat ouers altyd
+// die nuutste weergawe kry. REËL: as gids.html in die KolKie-app verander,
+// moet gids.pdf en gids-en.pdf opnuut gemaak word (_gereedskap/maak-gids-pdf.py
+// in die kolletjies-repo).
+
+const { kry_instelling, PUBLIEKE_WERF } = require("./_kolkie");
+
+const AFSLAG_PCT = 25;
+const APP = "https://kolkie.futuresharp.co.za";
+const DEEL_SKAKEL = "https://kolkie.co.za/deel";
+
+function rand_heel(sent) {
+  const r = sent / 100;
+  return "R" + (Number.isInteger(r) ? String(r) : r.toFixed(2).replace(".", ","));
+}
+
+function datum_sa(iso) {
+  const d = new Date(new Date(iso).getTime() + 2 * 3600 * 1000);
+  return d.toISOString().slice(0, 10).replace(/-/g, "/");
+}
+
+async function kry_gids(en) {
+  try {
+    const r = await fetch(`${APP}/${en ? "gids-en.pdf" : "gids.pdf"}`);
+    if (!r.ok) return null;
+    const b = Buffer.from(await r.arrayBuffer());
+    if (b.length < 1000 || b.length > 6 * 1024 * 1024) return null;
+    return { filename: en ? "KolKie - guide for parents.pdf" : "KolKie - gids vir ouers.pdf", content: b, contentType: "application/pdf" };
+  } catch {
+    return null;
+  }
+}
+
+// kind: { nickname, email, lang, report, bron, dae, antwoorde, reg }
+// koepon: { kode, verval_op }
+async function bou_proef_pos(kind, koepon) {
+  const en = kind.lang === "en";
+  const n = kind.nickname;
+  const instelling = await kry_instelling();
+  const vol_sent = instelling.prys_sent;
+  const na_sent = Math.round((vol_sent * (100 - AFSLAG_PCT)) / 100);
+  const vol = rand_heel(vol_sent);
+  const na = rand_heel(na_sent);
+  const tot = datum_sa(koepon.verval_op);
+  const betaal = `${PUBLIEKE_WERF}/kolkie?${new URLSearchParams({ epos: kind.email, taal: en ? "en" : "af", koepon: koepon.kode })}`;
+  const verslag = kind.report ? `${APP}/verslag.html#${kind.report}` : null;
+  const wa_teks = en
+    ? `Our child is learning to see numbers with KolKie. Your child can meet KolKie too: ${DEEL_SKAKEL}`
+    : `Ons kind leer getalle raaksien met KolKie. Jou kind kan ook vir KolKie ontmoet: ${DEEL_SKAKEL}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(wa_teks)}`;
+
+  const opening =
+    kind.bron === "deel"
+      ? en
+        ? `You received a link to KolKie from a friend. With that link ${n} could play the first part of the programme, up to 20, so that you could see for yourself how KolKie works.`
+        : `Jy het van 'n vriend of vriendin 'n skakel na KolKie ontvang. Met daardie skakel kon ${n} die eerste deel van die program, tot by 20, speel, sodat julle self kan sien hoe KolKie werk.`
+      : en
+        ? `You recently registered ${n} with KolKie. The first part of the programme, up to 20, lets you see for yourself how KolKie works.`
+        : `Jy het onlangs vir ${n} by KolKie geregistreer. Die eerste deel van die program, tot by 20, gee julle die geleentheid om self te sien hoe KolKie werk.`;
+
+  const dae = Number(kind.dae) || 0;
+  const antw = Number(kind.antwoorde) || 0;
+  const pct = antw ? Math.round((100 * (Number(kind.reg) || 0)) / antw) : 0;
+  const verslag_skakel = verslag ? ` <a href="${verslag}">${en ? "See the report" : "Sien die verslag"}</a>` : "";
+  const vordering =
+    dae && antw
+      ? en
+        ? `Over a period of ${dae} ${dae === 1 ? "day" : "days"} ${n} answered ${antw} dot cards in KolKie, ${pct}% of them correctly, and mastered all the numbers from 1 to 20. ${n} kept at it beautifully. The full progress is in ${n}'s report.${verslag_skakel}`
+        : `Oor 'n tydperk van ${dae} ${dae === 1 ? "dag" : "dae"} het ${n} ${antw} kolletjieskaarte in KolKie beantwoord, waarvan ${pct}% reg, en al die getalle van 1 tot 20 bemeester. ${n} het mooi volgehou. Die volledige vordering is in ${n} se verslag.${verslag_skakel}`
+      : en
+        ? `${n} has mastered all the numbers from 1 to 20 in KolKie and kept at it beautifully. The full progress is in ${n}'s report.${verslag_skakel}`
+        : `${n} het al die getalle van 1 tot 20 in KolKie bemeester en mooi volgehou. Die volledige vordering is in ${n} se verslag.${verslag_skakel}`;
+
+  const reels = [
+    en ? "Dear parent" : "Beste ouer",
+    opening,
+    vordering,
+    en
+      ? `With the full programme you give ${n} the opportunity to develop number sense further, all the way to 100, and so lay a solid foundation on which Mathematics later builds. If ${n} has enjoyed it so far and you see its value, we would like to make it easier for you to carry on. You receive ${AFSLAG_PCT}% off, so the full programme costs ${na} instead of ${vol}, once-off and without a subscription.`
+      : `Met die volledige program gee julle vir ${n} die geleentheid om getalbegrip verder te ontwikkel tot by 100, en so 'n stewige fondasie te lê waarop Wiskunde later voortbou. As ${n} dit tot dusver geniet het en julle die waarde daarvan sien, maak ons dit graag vir julle makliker om verder te gaan. Julle kry ${AFSLAG_PCT}% afslag, sodat die volledige program ${na} kos in plaas van ${vol}, eenmalig en sonder intekening.`,
+    en
+      ? `<b>Coupon: ${koepon.kode}</b>, valid for 14 days, until ${tot}`
+      : `<b>Koepon: ${koepon.kode}</b>, geldig vir 14 dae, tot ${tot}`,
+    en
+      ? `The coupon is already filled in on the payment page. After payment you receive an activation code, and ${n} carries on exactly where ${n} stopped. The progress stays saved, also if you decide later.`
+      : `Die koepon is reeds op die betaalblad ingevul. Ná betaling kry jy 'n aktiveringskode, en ${n} speel net daar verder waar ${n} gestop het. Die vordering bly gestoor, ook as julle eers later besluit.`,
+    en
+      ? `Do you know other parents whose children would enjoy KolKie? Feel free to send this link to friends and colleagues, so that their children can meet KolKie too: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> or <a href="${wa}">share it on WhatsApp</a>. When their children reach 20, they receive the same discount.`
+      : `Ken jy ander ouers wie se kinders KolKie sal geniet? Stuur gerus hierdie skakel aan vriende en kollegas, sodat hulle kinders ook vir KolKie kan ontmoet: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> of <a href="${wa}">deel dit op WhatsApp</a>. Wanneer hulle kinders by 20 kom, kry hulle dieselfde afslag.`,
+    en
+      ? "The latest version of our guide on how KolKie works is attached to this email."
+      : "Die nuutste weergawe van ons inligtingstuk oor hoe KolKie werk, is by hierdie e-pos aangeheg.",
+    en
+      ? "Warm regards<br>Dorrithé Labuschagne, educational psychologist<br>Prof. Ignatius Gous<br>KolKie, a Future Sharp product"
+      : "Hartlike groete<br>Dorrithé Labuschagne, opvoedkundige sielkundige<br>Prof. Ignatius Gous<br>KolKie, 'n Future Sharp-produk",
+    en
+      ? "<i>If you would rather not receive offers like this, reply to this email with the word Stop.</i>"
+      : "<i>As jy nie sulke aanbiedinge wil ontvang nie, antwoord op hierdie e-pos met die woord Stop.</i>",
+  ];
+
+  const gids = await kry_gids(en);
+  if (!gids) reels[7] = en
+    ? `You can read our guide on how KolKie works here: <a href="${APP}/gids.html?lang=en">How KolKie works</a>.`
+    : `Ons inligtingstuk oor hoe KolKie werk, is hier: <a href="${APP}/gids.html">So werk KolKie</a>.`;
+
+  return {
+    onderwerp: en ? `${n} has mastered 1 to 20 in KolKie` : `${n} het 1 tot 20 in KolKie bemeester`,
+    opskrif: en ? `${n} has mastered 1 to 20` : `${n} het 1 tot 20 bemeester`,
+    reels,
+    knoppie: { teks: en ? `Carry on with KolKie for ${na}` : `Gaan verder met KolKie vir ${na}`, url: betaal, na: 4 },
+    aanhegsels: gids ? [gids] : undefined,
+  };
+}
+
+module.exports = { AFSLAG_PCT, bou_proef_pos };

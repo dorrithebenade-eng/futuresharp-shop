@@ -20,7 +20,9 @@
   const toestand = {
     epos: (q.get("epos") || "").trim(),
     getal: Math.max(1, Math.min(200, parseInt(q.get("getal") || "1", 10) || 1)),
-    koepon_kode: "",
+    // ?koepon= kom uit die proef-e-pos (persoonlike 25%-kode); die prys word
+    // dadelik daarmee bereken, en 'n ongeldige kode word met 'n melding verwyder.
+    koepon_kode: (q.get("koepon") || "").trim().toUpperCase().slice(0, 24),
     melding: null,
     p: null,
   };
