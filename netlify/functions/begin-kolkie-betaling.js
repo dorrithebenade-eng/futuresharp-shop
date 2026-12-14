@@ -18,6 +18,7 @@ const {
   bereken_verdeling,
   skep_split,
   skoon_epos,
+  skoon_verslag,
   skoon_taal,
   maak_bestelnommer,
   voltooi_kolkie_bestelling,
@@ -67,6 +68,7 @@ exports.handler = async (event) => {
     split_code: null,
     split_fout: null,
     kode: null,
+    verslag: skoon_verslag(invoer.verslag),
     paystack: { verwysing: bestelnommer, geverifieer: false },
     status: "Wag vir betaling",
     geskep_op: nou,
@@ -83,7 +85,7 @@ exports.handler = async (event) => {
   const { split_code, split_fout, per_kode } = await skep_split(bestelnommer, verdeling.dele, prys.bedrag_sent);
   await store.setJSON(bestelnommer, { ...bestelling, split_code, split_fout, verdeling_per_subrekening: per_kode });
 
-  const terug = `${PUBLIEKE_WERF}/kolkie?epos=${encodeURIComponent(epos)}&getal=${prys.getal}&taal=${taal}`;
+  const terug = `${PUBLIEKE_WERF}/kolkie?epos=${encodeURIComponent(epos)}&getal=${prys.getal}&taal=${taal}${bestelling.verslag ? `&verslag=${bestelling.verslag}` : ""}`;
   const liggaam = {
     email: epos,
     amount: prys.bedrag_sent,

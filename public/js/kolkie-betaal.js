@@ -25,6 +25,9 @@
     koepon_kode: (q.get("koepon") || "").trim().toUpperCase().slice(0, 24),
     melding: null,
     p: null,
+    // ?verslag= kom van die kind se slotskerm of die proef-e-pos: ná betaling
+    // sluit Future Shop daardie kind self oop (sien _kolkie.js).
+    verslag: /^[0-9a-f]{40,128}$/i.test(q.get("verslag") || "") ? q.get("verslag").toLowerCase() : "",
   };
 
   function koppel_taal() {
@@ -57,6 +60,8 @@
       toestand.melding = { fout: true, teks: t("kb_k_" + p.koepon_fout) };
       toestand.koepon_kode = "";
     }
+    // Die gesin se persoonlike koepon word deur die bediener vanself toegepas.
+    if (!toestand.koepon_kode && p.koepon && p.koepon.kode) toestand.koepon_kode = p.koepon.kode;
     toestand.p = p;
   }
 
@@ -161,7 +166,7 @@
       const r = await fetch("/.netlify/functions/begin-kolkie-betaling", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ epos: toestand.epos, getal: toestand.getal, taal: taal(), koepon_kode: toestand.koepon_kode || undefined }),
+        body: JSON.stringify({ epos: toestand.epos, getal: toestand.getal, taal: taal(), koepon_kode: toestand.koepon_kode || undefined, verslag: toestand.verslag || undefined }),
       });
       const d = await r.json().catch(() => ({}));
       if (d.gratis && d.bestelnommer) return wys_bevestiging(d.bestelnommer);
@@ -196,13 +201,24 @@
   function stand_betaal(d) {
     const meer = d.getal > 1;
     const gratis = !(d.bedrag_sent > 0);
+    if (typeof d.oop_naam === "string") {
+      lyf.innerHTML = `
+      <div class="kb-stand">
+        <div class="kb-merk">✓</div>
+        <h1>${e(t("kb_oop_titel"))}</h1>
+        <p>${e(t("kb_oop_teks").replace(/\{n\}/g, d.oop_naam || t("kb_oop_kind")))}</p>
+        <a class="kb-knop" href="${e(d.registreer)}">${e(t("kb_maak_oop"))}</a>
+        <p class="kb-klein">${e(t("kb_oop_kode"))} <b class="kb-n">${e(d.kode)}</b></p>
+      </div>`;
+      return;
+    }
     const hulp = t(`kb_kode_hulp_${meer ? "meer" : "een"}${gratis ? "_gratis" : ""}`).replace("{e}", `<b>${e(d.epos)}</b>`);
     lyf.innerHTML = `
       <div class="kb-stand">
         <div class="kb-merk">✓</div>
         <h1>${e(t(gratis ? "kb_bestel_titel" : "kb_ontvang_titel"))}</h1>
         <p>${e((meer ? t(gratis ? "kb_bestel_meer" : "kb_ontvang_meer") : t(gratis ? "kb_bestel_een" : "kb_ontvang_een")).replace("{n}", d.getal))}</p>
-        <a class="kb-knop" href="${e(d.registreer)}">${e(meer ? t("kb_registreer_meer") : t("kb_registreer_een"))}</a>
+        <a class="kb-knop" href="${e(d.registreer)}">${e(meer ? t("kb_registreer_meer") : t("kb_maak_oop"))}</a>
         <div class="kb-kaart kb-kode-kaart">
           <span class="kb-etiket">${e(t("kb_kode"))}</span>
           <span class="kb-kode-groot kb-n">${e(d.kode)}</span>
@@ -240,6 +256,13 @@
     koppel_taal();
     const bestelnommer = q.get("bestelnommer");
     if (bestelnommer) return wys_bevestiging(bestelnommer);
+    if (toestand.verslag && !toestand.koepon_kode) {
+      // Van die slotskerm af: vra die gesin se koepon (en stuur die e-pos nou).
+      fetch("/.netlify/functions/kolkie-proef-nou", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verslag: toestand.verslag }) })
+        .then((r) => r.json()).then((d) => { if (d && d.kode) toestand.koepon_kode = d.kode; }).catch(() => {})
+        .finally(wys_betaalblad);
+      return;
+    }
     wys_betaalblad();
   });
 })();

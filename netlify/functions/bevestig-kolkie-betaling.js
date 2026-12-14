@@ -50,6 +50,7 @@ exports.handler = async (event) => {
       getal: bestelling.getal,
       bedrag_sent: bestelling.bedrag_sent,
       kode: betaal ? bestelling.kode : null,
+      oop_naam: betaal && typeof bestelling.oop_naam === "string" ? bestelling.oop_naam : null,
       registreer: betaal ? registreer_skakel(bestelling.kode, bestelling.epos, bestelling.taal) : null,
     }),
   };

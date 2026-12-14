@@ -161,6 +161,14 @@ async function bereken_prys(instelling, getal_in, koepon_kode, epos) {
     const k = await toets_kolkie_koepon(koepon_kode, epos);
     if (k.fout_kode) koepon_fout = k.fout_kode;
     else koepon = k.koepon;
+  } else if (epos) {
+    // Die gesin se persoonlike koepon (kolkie-proef-epos) word vanself
+    // toegepas, ook as die ouer van die app af kom sonder die e-pos se skakel.
+    const proef = await kry_store("kolkie-proef").get(epos, { type: "json" });
+    if (proef && proef.kode) {
+      const k = await toets_kolkie_koepon(proef.kode, epos);
+      if (!k.fout_kode) koepon = k.koepon;
+    }
   }
   const koepon_afslag_sent = koepon_afslag(koepon, na_aanbod_sent);
   return {
@@ -241,6 +249,35 @@ async function skep_split(bestelnommer, dele, bedrag_sent) {
 
 // ─────────────────────────────────────────────────────────────────────────
 // INVOER EN NOMMERS
+
+// Die profiel se verslag-token (privaat; net die app en die ouer ken dit).
+function skoon_verslag(v) {
+  const s = String(v || "").trim();
+  return /^[0-9a-f]{40,128}$/i.test(s) ? s.toLowerCase() : null;
+}
+
+// Sluit die KolKie-profiel met hierdie verslag-token oop en teken een plek
+// van die kode as gebruik aan. Gee die kind se naam terug, of null.
+async function sluit_oop_met_kode(kode, verslag) {
+  const { sluit_profiel_oop } = require("./_kolkie-app");
+  const store = kry_store("kolkie-kodes");
+  const rekord = await store.get(kode, { type: "json" });
+  if (!rekord) return null;
+  const profiel = "v:" + require("crypto").createHash("sha256").update(verslag).digest("hex").slice(0, 32);
+  const lys = rekord.gebruik || [];
+  const reeds = lys.some((g) => g.profiel === profiel);
+  if (!reeds && (!rekord.aktief || kode_stand(rekord).oor <= 0)) return null;
+  const antwoord = await sluit_profiel_oop(verslag, kode);
+  if (!antwoord || !antwoord.ok) return null;
+  if (!reeds) {
+    const vars = (await store.get(kode, { type: "json" })) || rekord;
+    const l2 = vars.gebruik || [];
+    if (!l2.some((g) => g.profiel === profiel)) {
+      await store.setJSON(kode, { ...vars, gebruik: [...l2, { profiel, op: new Date().toISOString(), naam: antwoord.nickname || "" }] });
+    }
+  }
+  return antwoord.nickname || "";
+}
 
 function skoon_epos(e) {
   const s = String(e || "").trim().toLowerCase();
@@ -339,9 +376,13 @@ function bou_epos(bestelling) {
     ? en
       ? `Activation code: <b>${bestelling.kode}</b> (valid for ${bestelling.getal} children). Use the button below for each child, or give the code to whoever registers the child.`
       : `Aktiveringskode: <b>${bestelling.kode}</b> (geldig vir ${bestelling.getal} kinders). Gebruik die knoppie hieronder vir elke kind, of gee die kode aan wie die kind registreer.`
-    : en
-      ? `Activation code: <b>${bestelling.kode}</b>. The button below opens KolKie's registration with the code already filled in.`
-      : `Aktiveringskode: <b>${bestelling.kode}</b>. Die knoppie hieronder maak KolKie se registrasie oop met die kode reeds ingevul.`;
+    : bestelling.oop_naam
+      ? en
+        ? `KolKie is now unlocked for ${bestelling.oop_naam}. ${bestelling.oop_naam} can simply carry on playing; the rest of the path is open the next time ${bestelling.oop_naam} signs in. For your records, the activation code is <b>${bestelling.kode}</b>.`
+        : `KolKie is nou oopgesluit vir ${bestelling.oop_naam}. ${bestelling.oop_naam} kan net verder speel; die volgende keer as ${bestelling.oop_naam} inteken, is die res van die pad oop. Vir jou rekords is die aktiveringskode <b>${bestelling.kode}</b>.`
+      : en
+        ? `Activation code: <b>${bestelling.kode}</b>. The button below opens KolKie with the code already filled in.`
+        : `Aktiveringskode: <b>${bestelling.kode}</b>. Die knoppie hieronder maak KolKie oop met die kode reeds ingevul.`;
 
   const gratis = !(bestelling.bedrag_sent > 0);
   return {
@@ -362,7 +403,7 @@ function bou_epos(bestelling) {
           : "Ontvang deur Future Sharp NPC (registrasienommer 2024/117444/08). Dit is 'n eenmalige betaling; daar is geen intekening nie.",
     ],
     knoppie: {
-      teks: en ? (meer ? "Register a child" : "Register your child") : meer ? "Registreer 'n kind" : "Registreer jou kind",
+      teks: en ? "Open KolKie" : "Maak KolKie oop",
       url: registreer_skakel(bestelling.kode, bestelling.epos, bestelling.taal),
       na: 1,
     },
@@ -431,6 +472,21 @@ async function voltooi_kolkie_bestelling(bestelnommer, paystack_data) {
   betaal = { ...betaal, kode: kode.kode };
   await store.setJSON(bestelnommer, betaal);
 
+  // Kom die ouer van die kind se slotskerm of die proef-e-pos af, dra die
+  // bestelling die kind se verslag-token: sluit die kind dan dadelik oop,
+  // op watter toestel die ouer ook al betaal het.
+  if (bestelling.verslag) {
+    try {
+      const naam = await sluit_oop_met_kode(kode.kode, bestelling.verslag);
+      if (naam !== null) {
+        betaal = { ...betaal, oop_naam: naam || "", oop_op: new Date().toISOString() };
+        await store.setJSON(bestelnommer, betaal);
+      }
+    } catch (fout) {
+      console.error(`KolKie ${bestelnommer}: kon nie die profiel oopsluit nie:`, fout.message);
+    }
+  }
+
   if (bestelling.koepon && bestelling.koepon.kode) {
     try {
       await merk_koepon_gebruik(bestelling.koepon.kode, bestelling);
@@ -471,6 +527,8 @@ module.exports = {
   bereken_verdeling,
   skep_split,
   skoon_epos,
+  skoon_verslag,
+  sluit_oop_met_kode,
   skoon_taal,
   skoon_getal,
   skoon_kode,
