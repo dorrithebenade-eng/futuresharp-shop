@@ -34,8 +34,8 @@ exports.handler = async (event, context) => {
     antwoorde: 480,
     reg: 422,
   };
-  const koepon = { kode: "KK25-VOORBEELD", verval_op: new Date(Date.now() + 14 * 86400 * 1000).toISOString() };
+  const koepon = { kode: "KK25-VOORBEELD", verval_op: new Date(Date.now() + 7 * 86400 * 1000).toISOString() };
   const pos = await bou_proef_pos(kind, koepon);
-  const r = await stuur_epos({ aan, merk: "kolkie", antwoord_aan: "kolkie@futuresharp.co.za", ...pos, onderwerp: "[Voorbeeld] " + pos.onderwerp });
+  const r = await stuur_epos({ aan, merk: "kolkie", antwoord_aan: "kolkie@futuresharp.co.za", taal: kind.lang, ...pos, onderwerp: "[Voorbeeld] " + pos.onderwerp });
   return { statusCode: r.ok ? 200 : 502, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ok: r.ok, aan, fout: r.fout || null, aanhangsel: !!pos.aanhegsels }) };
 };

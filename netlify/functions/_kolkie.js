@@ -412,7 +412,7 @@ function bou_epos(bestelling) {
 
 async function stuur_koper_epos(bestelling) {
   const e = bou_epos(bestelling);
-  return stuur_epos({ aan: bestelling.epos, merk: "kolkie", ...e });
+  return stuur_epos({ aan: bestelling.epos, merk: "kolkie", taal: bestelling.taal, ...e });
 }
 
 // ─────────────────────────────────────────────────────────────────────────

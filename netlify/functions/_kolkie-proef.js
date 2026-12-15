@@ -190,7 +190,7 @@ async function stuur_proef_vir(p) {
   if (!epos) return { ok: false, fout: "epos" };
   const koepon = await kry_gesin_koepon(epos);
   const pos = await bou_proef_pos({ ...p, email: epos }, koepon);
-  const r = await stuur_epos({ aan: epos, merk: "kolkie", antwoord_aan: "kolkie@futuresharp.co.za", ...pos });
+  const r = await stuur_epos({ aan: epos, merk: "kolkie", antwoord_aan: "kolkie@futuresharp.co.za", taal: p.lang === "en" ? "en" : "af", ...pos });
   if (!r.ok) return { ok: false, fout: r.fout, kode: koepon.kode };
   await merk_proef(p.id, koepon.kode);
   return { ok: true, kode: koepon.kode };

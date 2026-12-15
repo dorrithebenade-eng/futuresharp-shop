@@ -150,7 +150,70 @@ const MERKE = {
 MERKE.speelslim = { ...MERKE.faktuur, boonste: "FUTURE SHARP", onderste: "Speel-Slim" };
 MERKE.playsmart = { ...MERKE.faktuur, boonste: "FUTURE SHARP", onderste: "Play-Smart" };
 /* KOLKIE (Desember 2026): die winkel se posbus, met KolKie in die kop. */
-MERKE.kolkie = { ...MERKE.winkel, boonste: "FUTURE SHARP", onderste: "KolKie" };
+MERKE.kolkie = {
+  ...MERKE.winkel,
+  uitleg: "kolkie",
+  boonste: "FUTURE SHARP",
+  onderste: "KolKie",
+  voet: "KolKie &middot; kolkie.co.za",
+  voet_teks: "KolKie · kolkie.co.za · KolKie is 'n Future Sharp-produk.",
+  knoppie_verstek: "Maak KolKie oop",
+  van_verstek: "KolKie",
+};
+
+/* KOLKIE SE EIE UITLEG (15 Desember 2026, goedgekeur deur Dorrithé). Die
+   KolKie-logo op KolKie se roomkleur met 'n teal streep, 'n oranje ronde
+   knoppie, teal skakels en 'n teal voetstrook met KolKie wat waai. Die
+   beelde is PNG op die winkel se werf (WebP word deur Outlook geweier). */
+const KK = { teal: "#00A291", oranje: "#FF491B", room: "#FFF8EC", lyn: "#E7DCC6", ink: "#1D2540", sag: "#5E6480" };
+const KK_LOGO = "https://futureshop.futuresharp.co.za/images/kolkie/kolkie-logo-epos.png";
+const KK_WAAI = "https://futureshop.futuresharp.co.za/images/kolkie/kolkie-waai-epos.png";
+
+function bou_html_kolkie(opskrif, reels, knoppie, en) {
+  const kl = (r) => String(r).replace(/<a /g, `<a style="color:${KK.teal};font-weight:600;" `);
+  const p = (r) => `<p style="margin:0 0 15px;font-family:${FONT};font-size:15px;line-height:1.65;color:#2B3048;">${kl(r)}</p>`;
+  const middel = knoppie && knoppie.url ? knoppie_indeks(knoppie, reels) : null;
+  const paragrawe = (middel === null ? reels : reels.slice(0, middel + 1)).map(p).join("");
+  const res = middel === null ? "" : reels.slice(middel + 1).map(p).join("");
+  const knoppie_ry = knoppie && knoppie.url
+    ? `<tr><td style="padding:${middel === null ? "6px 32px 26px" : "0 32px 14px"};">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="background:${KK.oranje};border-radius:999px;padding:13px 26px;">
+            <a href="${ontsnap(knoppie.url)}" style="font-family:${FONT};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;">${ontsnap(knoppie.teks || MERKE.kolkie.knoppie_verstek)}</a>
+          </td>
+        </tr></table>
+      </td></tr>`
+    : "";
+  const leuse = en ? "We learn as we play" : "Al spelende leer ons";
+  const produk = en ? "KolKie is a Future Sharp product." : "KolKie is 'n Future Sharp-produk.";
+  return `<!DOCTYPE html>
+<html lang="${en ? "en" : "af"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:${KK.room};">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${KK.room};">
+<tr><td align="center" style="padding:24px 12px;">
+  <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background:#FFFFFF;border:1px solid ${KK.lyn};border-radius:22px;overflow:hidden;">
+    <tr><td style="padding:22px 32px 18px;background:${KK.room};border-bottom:4px solid ${KK.teal};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td><img src="${KK_LOGO}" width="190" alt="KolKie" style="display:block;width:190px;max-width:100%;height:auto;border:0;"></td>
+        <td align="right" style="font-family:${FONT};font-size:12px;color:${KK.sag};">${leuse}</td>
+      </tr></table>
+    </td></tr>
+    <tr><td style="padding:28px 32px 6px;">
+      <h1 style="margin:0 0 18px;font-family:${FONT};font-size:24px;line-height:1.3;color:${KK.ink};font-weight:700;">${opskrif} <span style="color:${KK.oranje};">&#9733;</span></h1>
+      ${paragrawe}
+    </td></tr>
+    ${knoppie_ry}
+    ${res ? `<tr><td style="padding:6px 32px 10px;">${res}</td></tr>` : ""}
+    <tr><td style="padding:16px 32px 20px;background:${KK.teal};">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td style="font-family:${FONT};font-size:13px;line-height:1.6;color:#FFFFFF;">KolKie &middot; <a href="https://kolkie.co.za" style="color:#FFFFFF;">kolkie.co.za</a><br>${produk}</td>
+        <td align="right" width="70"><img src="${KK_WAAI}" width="60" alt="" style="display:block;width:60px;height:auto;border:0;"></td>
+      </tr></table>
+    </td></tr>
+  </table>
+</td></tr></table>
+</body></html>`;
+}
 
 function kry_merk(naam) {
   return MERKE[naam] || MERKE.winkel;
@@ -266,6 +329,7 @@ async function stuur_epos({
   merk,
   antwoord_aan,
   aanhegsels,
+  taal,
 }) {
   if (!aan || !onderwerp) {
     return { ok: false, fout: "Ontbrekende ontvanger of onderwerp" };
@@ -311,7 +375,9 @@ async function stuur_epos({
   const van_naam =
     merk_naam === "winkel"
       ? process.env.EPOS_VAN || m.van_verstek
-      : process.env.EPOS_VAN_ADMIN || m.van_verstek;
+      : merk_naam === "kolkie"
+        ? m.van_verstek
+        : process.env.EPOS_VAN_ADMIN || m.van_verstek;
   const lys = Array.isArray(reels) ? reels : [String(reels || "")];
 
   try {
@@ -326,7 +392,9 @@ async function stuur_epos({
       ...(Array.isArray(aanhegsels) && aanhegsels.length ? { attachments: aanhegsels } : {}),
       subject: onderwerp,
       text: bou_teks(opskrif || onderwerp, lys, knoppie, m),
-      html: bou_html(opskrif || onderwerp, lys, knoppie, m),
+      html: m.uitleg === "kolkie"
+        ? bou_html_kolkie(opskrif || onderwerp, lys, knoppie, taal === "en")
+        : bou_html(opskrif || onderwerp, lys, knoppie, m),
     });
     return { ok: true, id: uitslag.messageId };
   } catch (fout) {
