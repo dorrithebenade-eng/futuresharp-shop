@@ -16,6 +16,12 @@ const { kry_instelling, PUBLIEKE_WERF, skoon_epos } = require("./_kolkie");
 const { merk_proef } = require("./_kolkie-app");
 
 const AFSLAG_PCT = 25;
+// Die gratis bekendstelling eindig op 31 Januarie 2027 (Dorrithé, 15 Desember
+// 2026). Vanaf 1 Februarie 2027 00:00 SA-tyd val die deelparagraaf en die
+// datum in die e-pos outomaties weg, want vriende kan dan nie meer gratis speel
+// nie. Die koepon self bly vir kinders wat voor die datum geregistreer het.
+const GRATIS_EINDE = Date.parse("2027-02-01T00:00:00+02:00");
+const gratis_oop = () => Date.now() < GRATIS_EINDE;
 const GELDIG_DAE = 7;
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -116,8 +122,8 @@ async function bou_proef_pos(kind, koepon) {
   const betaal = `${PUBLIEKE_WERF}/kolkie?${q}`;
   const verslag = kind.report ? `${APP}/verslag.html#${kind.report}` : null;
   const wa_teks = en
-    ? `Our child is learning to see numbers with KolKie. Your child can meet KolKie too: ${DEEL_SKAKEL}`
-    : `Ons kind leer getalle raaksien met KolKie. Jou kind kan ook vir KolKie ontmoet: ${DEEL_SKAKEL}`;
+    ? `Our child is learning to see numbers with KolKie. Until 31 January 2027 your child can play free up to number 20: ${DEEL_SKAKEL}`
+    : `Ons kind leer getalle raaksien met KolKie. Tot en met 31 Januarie 2027 kan jou kind gratis tot by getal 20 speel: ${DEEL_SKAKEL}`;
   const wa = `https://wa.me/?text=${encodeURIComponent(wa_teks)}`;
 
   const opening =
@@ -155,12 +161,12 @@ async function bou_proef_pos(kind, koepon) {
     en
       ? `The coupon is already filled in on the payment page. After payment you receive an activation code, and ${n} carries on exactly where ${n} stopped. The progress stays saved, also if you decide later.`
       : `Die koepon is reeds op die betaalblad ingevul. Ná betaling kry jy 'n aktiveringskode, en ${n} speel net daar verder waar ${n} gestop het. Die vordering bly gestoor, ook as julle eers later besluit.`,
-    en
-      ? `Do you know other parents whose children would enjoy KolKie? Feel free to send this link to friends and colleagues, so that their children can meet KolKie too: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> or <a href="${wa}">share it on WhatsApp</a>. When their children reach 20, they receive the same discount.`
-      : `Ken jy ander ouers wie se kinders KolKie sal geniet? Stuur gerus hierdie skakel aan vriende en kollegas, sodat hulle kinders ook vir KolKie kan ontmoet: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> of <a href="${wa}">deel dit op WhatsApp</a>. Wanneer hulle kinders by 20 kom, kry hulle dieselfde afslag.`,
-    en
-      ? "The latest version of our guide on how KolKie works is attached to this email."
-      : "Die nuutste weergawe van ons inligtingstuk oor hoe KolKie werk, is by hierdie e-pos aangeheg.",
+    gratis_oop()
+      ? en
+        ? `Do you know other parents whose children would enjoy KolKie? Feel free to send this link to friends and colleagues: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> or <a href="${wa}">share it on WhatsApp</a>. Until 31 January 2027 their children can play free up to number 20, and when they reach 20, they receive the same discount.`
+        : `Ken jy ander ouers wie se kinders KolKie sal geniet? Stuur gerus hierdie skakel aan vriende en kollegas: <a href="${DEEL_SKAKEL}">kolkie.co.za/deel</a> of <a href="${wa}">deel dit op WhatsApp</a>. Tot en met 31 Januarie 2027 kan hulle kinders gratis tot by getal 20 speel, en wanneer hulle by 20 kom, kry hulle dieselfde afslag.`
+      : null,
+    "GIDS",
     en
       ? "Warm regards<br>Dorrithé Labuschagne, educational psychologist<br>Prof. Ignatius Gous<br>KolKie, a Future Sharp product"
       : "Hartlike groete<br>Dorrithé Labuschagne, opvoedkundige sielkundige<br>Prof. Ignatius Gous<br>KolKie, 'n Future Sharp-produk",
@@ -170,14 +176,19 @@ async function bou_proef_pos(kind, koepon) {
   ];
 
   const gids = await kry_gids(en);
-  if (!gids) reels[7] = en
-    ? `You can read our guide on how KolKie works here: <a href="${APP}/gids.html?lang=en">How KolKie works</a>.`
-    : `Ons inligtingstuk oor hoe KolKie werk, is hier: <a href="${APP}/gids.html">So werk KolKie</a>.`;
+  const gids_reel = gids
+    ? en
+      ? "The latest version of our guide on how KolKie works is attached to this email."
+      : "Die nuutste weergawe van ons inligtingstuk oor hoe KolKie werk, is by hierdie e-pos aangeheg."
+    : en
+      ? `You can read our guide on how KolKie works here: <a href="${APP}/gids.html?lang=en">How KolKie works</a>.`
+      : `Ons inligtingstuk oor hoe KolKie werk, is hier: <a href="${APP}/gids.html">So werk KolKie</a>.`;
+  const lys = reels.map((r) => (r === "GIDS" ? gids_reel : r)).filter((r) => r !== null);
 
   return {
     onderwerp: en ? `${n} has mastered 1 to 20 in KolKie` : `${n} het 1 tot 20 in KolKie bemeester`,
     opskrif: en ? `${n} has mastered 1 to 20` : `${n} het 1 tot 20 bemeester`,
-    reels,
+    reels: lys,
     knoppie: { teks: en ? `Carry on with KolKie for ${na}` : `Gaan verder met KolKie vir ${na}`, url: betaal, na: 4 },
     aanhegsels: gids ? [gids] : undefined,
   };
