@@ -1,5 +1,6 @@
-// KolKie-app se databasis (Supabase) — net die drie RPC's wat Future Shop
-// mag roep: kol_fs_unlock, kol_fs_trial_queue en kol_fs_trial_mark.
+// KolKie-app se databasis (Supabase) — net die RPC's wat Future Shop mag
+// roep: kol_fs_unlock, kol_fs_trial_queue, kol_fs_trial_mark en kol_fs_kids
+// (leesalleen-lys vir die paneel se afdeling KolKie: Kinders).
 //
 // Die RPC's kontroleer self die gedeelde sleutel KOLKIE_GEHEIM (die databasis
 // hou net die SHA-256 daarvan). Die adres en die publiseerbare sleutel is
@@ -23,5 +24,6 @@ async function kolkie_rpc(fn, liggaam) {
 const sluit_profiel_oop = (rtok, kode) => kolkie_rpc("kol_fs_unlock", { rtok, kode });
 const proef_tou = () => kolkie_rpc("kol_fs_trial_queue", {});
 const merk_proef = (kid, koepon) => kolkie_rpc("kol_fs_trial_mark", { kid, koepon });
+const kinders_lys = () => kolkie_rpc("kol_fs_kids", {});
 
-module.exports = { sluit_profiel_oop, proef_tou, merk_proef };
+module.exports = { sluit_profiel_oop, proef_tou, merk_proef, kinders_lys };

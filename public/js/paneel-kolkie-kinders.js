@@ -1,0 +1,194 @@
+// Paneel — afdeling "KolKie: Kinders" (16 Des 2026).
+// Wys elke KolKie-kind met die ouer se e-pos, waar die kind op die pad is,
+// en skakels na die kind se eie padkaart en die ouerverslag.
+//
+// - Data: /.netlify/functions/kolkie-kinders (leesalleen uit KolKie se databasis).
+// - Padkaart: die app se kyk-modus (index.html?kaart=1#verslagtoken). Die app
+//   teken self die padkaart, so dit is presies wat die kind sien; niks speel
+//   of stoor in daardie modus nie.
+// - Verslag: die app se bestaande ouerverslag (verslag.html#verslagtoken).
+// Hang af van paneelbord.js (kry_outorisasie_kop) of identiteit.js (identiteit_kop).
+
+(function () {
+  const AFDELING = "kolkie-kinders";
+  const APP = "https://kolkie.futuresharp.co.za";
+  const STIL_DAE = 7;
+  const MYLPALE = [10, 20, 30, 50, 80, 100];
+  const TROLLE = [20, 30, 40, 50, 60, 70, 80, 90, 100];
+  const STER = "M0-11 L3.2-3.5 11.4-3.4 4.9 1.6 7.1 9.5 0 4.8-7.1 9.5-4.9 1.6-11.4-3.4-3.2-3.5Z";
+  let LYS = null;
+
+  const e = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const $ = (s) => document.querySelector(s);
+  const kop = () => (typeof identiteit_kop === "function" ? identiteit_kop() : Promise.resolve(kry_outorisasie_kop()));
+  const sa_dag = (iso) => {
+    if (!iso) return "";
+    const d = new Date(new Date(iso).getTime() + 2 * 3600 * 1000);
+    return d.toISOString().slice(0, 10);
+  };
+  const vandag = () => sa_dag(new Date().toISOString());
+  const dae_tussen = (a, b) => Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 86400000);
+  const skuins = (dag) => (dag ? dag.replace(/-/g, "/") : "");
+
+  function laas(k) {
+    return k.laas_dag || sa_dag(k.geskep);
+  }
+  function is_stil(k) {
+    const l = laas(k);
+    return l ? dae_tussen(l, vandag()) > STIL_DAE : false;
+  }
+
+  function styl() {
+    if (document.getElementById("pkk-styl")) return;
+    const s = document.createElement("style");
+    s.id = "pkk-styl";
+    s.textContent = `
+      .pkk-blokke{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 16px}
+      .pkk-blok{background:#fff;border:1px solid var(--rand,#eee);border-radius:14px;padding:12px 16px;min-width:140px}
+      .pkk-blok b{display:block;font-size:26px;line-height:1.2}
+      .pkk-pad{background:#FFF8EC;border:1px solid #eee;border-radius:16px;overflow-x:auto;margin:0 0 16px}
+      .pkk-pad svg{display:block}
+      .pkk-pad [data-kind]{cursor:pointer}
+      .pkk-tabel tr.pkk-stil td{background:#FFF1EC}
+      .pkk-tabel tr.pkk-gekies td{background:#E3F5F2}
+      .pkk-st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px}
+      .pkk-st.b{background:#E3F5F2;color:#00796B}.pkk-st.g{background:#FFF1D6;color:#9A6A00}
+      .pkk-oorleg{position:fixed;inset:0;background:rgba(29,37,64,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
+      .pkk-raam{background:#FFF8EC;border-radius:18px;width:min(460px,100%);height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+      .pkk-raam-kop{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eee;background:#fff}
+      .pkk-raam iframe{border:0;flex:1;width:100%}
+      .pkk-tabel a.pk-klein-knop{text-decoration:none;display:inline-block}
+    `;
+    document.head.appendChild(s);
+  }
+
+  function bou_skelet() {
+    const afd = document.querySelector(`[data-afdeling-inhoud="${AFDELING}"]`);
+    if (!afd || afd.dataset.gebou) return;
+    afd.dataset.gebou = "1";
+    styl();
+    afd.innerHTML = `
+      <h2 class="paneel-afdeling-titel">KolKie: Kinders</h2>
+      <p class="pk-hulp">Waar elke kind op die pad is. Rol die pad sywaarts tot by 100. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
+      <p id="pkk-status" class="pk-status" role="status"></p>
+      <div id="pkk-blokke" class="pkk-blokke"></div>
+      <div id="pkk-pad" class="pkk-pad"></div>
+      <div class="pk-tabel-houer"><table class="pk-tabel pkk-tabel">
+        <thead><tr><th>Kind</th><th>Ouer se e-pos</th><th>Ken tot</th><th>Dae gespeel</th><th>Laas gespeel</th><th>Stand</th><th>Bron</th><th></th></tr></thead>
+        <tbody id="pkk-ry"></tbody>
+      </table></div>`;
+    $("#pkk-ry").addEventListener("click", klik);
+    $("#pkk-pad").addEventListener("click", (g) => {
+      const n = g.target.closest("[data-kind]");
+      if (n) merk(n.dataset.kind);
+    });
+  }
+
+  function merk(id) {
+    document.querySelectorAll("#pkk-ry tr").forEach((tr) => tr.classList.toggle("pkk-gekies", tr.dataset.id === id));
+    const tr = document.querySelector(`#pkk-ry tr[data-id="${CSS.escape(id)}"]`);
+    if (tr) tr.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function klik(g) {
+    const pk = g.target.closest("[data-padkaart]");
+    if (pk) { wys_padkaart(pk.dataset.padkaart, pk.dataset.naam); return; }
+  }
+
+  function wys_padkaart(tok, naam) {
+    const o = document.createElement("div");
+    o.className = "pkk-oorleg";
+    o.innerHTML = `<div class="pkk-raam" role="dialog" aria-label="Padkaart">
+      <div class="pkk-raam-kop"><b>${e(naam)} se padkaart</b><button type="button" class="pk-klein-knop" data-toe>Maak toe</button></div>
+      <iframe src="${APP}/index.html?kaart=1#${encodeURIComponent(tok)}" title="Padkaart"></iframe></div>`;
+    const toe = () => o.remove();
+    o.addEventListener("click", (g) => { if (g.target === o || g.target.closest("[data-toe]")) toe(); });
+    document.addEventListener("keydown", function esc(g) { if (g.key === "Escape") { toe(); document.removeEventListener("keydown", esc); } });
+    document.body.appendChild(o);
+  }
+
+  function teken_blokke(L) {
+    const v = vandag();
+    const week = L.filter((k) => k.laas_dag && dae_tussen(k.laas_dag, v) < 7).length;
+    const by20 = L.filter((k) => k.ken >= 20).length;
+    const betaal = L.filter((k) => k.betaal).length;
+    const stil = L.filter(is_stil).length;
+    const blok = (n, t) => `<div class="pkk-blok"><b>${n}</b>${t}</div>`;
+    $("#pkk-blokke").innerHTML =
+      blok(L.length, "geregistreer") + blok(week, "het hierdie week gespeel") + blok(by20, "by 20 of verder") +
+      blok(betaal, "betaal") + blok(stil, `${STIL_DAE} dae of langer stil`);
+  }
+
+  function teken_pad(L) {
+    const X = (t) => 70 + (t / 5) * 96;
+    const W = X(100) + 90;
+    const groepe = {};
+    L.forEach((k) => { const t = Math.min(100, Math.max(0, Math.floor(k.ken / 5) * 5)); (groepe[t] = groepe[t] || []).push(k); });
+    const mx = Math.max(1, ...Object.values(groepe).map((g) => g.length));
+    const TOP = 24 + mx * 26, RY = TOP + 80, H = RY + 80;
+    const s = [`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="inherit"><path d="M${X(0)} ${RY} L${X(100)} ${RY}" stroke="#E8DFD0" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14" fill="none"/>`];
+    for (let t = 0; t <= 100; t += 5) {
+      const x = X(t), lab = t === 0 ? "Begin" : String(t);
+      s.push(`<circle cx="${x}" cy="${RY}" r="21" fill="#fff" stroke="#E8DFD0" stroke-width="4"/><text x="${x}" y="${RY + 6}" text-anchor="middle" font-size="${t === 0 ? 12 : 17}" font-weight="700" fill="#8a8f9c">${lab}</text>`);
+      if (TROLLE.includes(t)) s.push(`<image href="${APP}/${t === 20 ? "trol.png" : `trol-${t}.png`}" x="${x + 22}" y="${RY + 14}" width="40" height="44"/>`);
+      if (MYLPALE.includes(t)) s.push(`<path transform="translate(${x + 18} ${RY - 20}) scale(.9)" d="${STER}" fill="#FFC23D" stroke="#e0a21a" stroke-width="1.6"/>`);
+    }
+    Object.entries(groepe).forEach(([t, ks]) => {
+      const x = X(Number(t));
+      s.push(`<image href="${APP}/kop.png" x="${x - 17}" y="${RY - 62}" width="34" height="38"/>`);
+      ks.forEach((k, j) => {
+        const y = RY - 70 - j * 26, w = Math.max(56, k.bynaam.length * 7.4 + 20);
+        const kl = is_stil(k) ? "#E9A08C" : "#00A291";
+        s.push(`<g data-kind="${e(k.id)}"><rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="22" rx="11" fill="${kl}"/><text x="${x}" y="${y - 4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">${e(k.bynaam)}</text></g>`);
+      });
+    });
+    s.push("</svg>");
+    $("#pkk-pad").innerHTML = s.join("");
+  }
+
+  function teken_tabel(L) {
+    const bron = (b) => (b === "deel" ? "Deelskakel" : b === "webblad" ? "Webblad" : "—");
+    $("#pkk-ry").innerHTML = L.length
+      ? L.map((k) => `<tr data-id="${e(k.id)}" class="${is_stil(k) ? "pkk-stil" : ""}">
+          <td><b>${e(k.bynaam)}</b></td>
+          <td>${k.epos ? `<a href="mailto:${e(k.epos)}">${e(k.epos)}</a>` : "—"}</td>
+          <td>${k.ken > 0 ? k.ken : "Begin"}</td>
+          <td>${k.dae}</td>
+          <td>${e(skuins(laas(k)))}</td>
+          <td><span class="pkk-st ${k.betaal ? "b" : "g"}">${k.betaal ? "Betaal" : "Gratis"}</span></td>
+          <td>${bron(k.bron)}</td>
+          <td style="white-space:nowrap">${k.verslag
+            ? `<button type="button" class="pk-klein-knop" data-padkaart="${e(k.verslag)}" data-naam="${e(k.bynaam)}">Padkaart</button><a class="pk-klein-knop" href="${APP}/verslag.html#${encodeURIComponent(k.verslag)}" target="_blank" rel="noopener">Verslag</a>`
+            : ""}</td>
+        </tr>`).join("")
+      : `<tr><td colspan="8" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
+  }
+
+  async function laai() {
+    bou_skelet();
+    const s = $("#pkk-status");
+    s.textContent = "Laai…";
+    s.classList.remove("pk-fout");
+    try {
+      const r = await fetch("/.netlify/functions/kolkie-kinders", { headers: await kop() });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d) throw new Error((d && d.fout) || `Status ${r.status}`);
+      LYS = d.kinders.slice().sort((a, b) => b.ken - a.ken || String(laas(b)).localeCompare(String(laas(a))));
+      teken_blokke(LYS);
+      teken_pad(LYS);
+      teken_tabel(LYS);
+      s.textContent = "";
+    } catch (f) {
+      s.textContent = "Kon nie laai nie: " + (f.message || f);
+      s.classList.add("pk-fout");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(`.paneel-kieslys-item[data-afdeling="${AFDELING}"]`).forEach((b) => b.addEventListener("click", laai));
+    setTimeout(() => {
+      const afd = document.querySelector(`[data-afdeling-inhoud="${AFDELING}"]`);
+      if (afd && afd.offsetParent !== null && !LYS) laai();
+    }, 800);
+  });
+})();
