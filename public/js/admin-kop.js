@@ -252,6 +252,7 @@
         const nuwe = lys.map((b) => {
           const o = el("button", "ak-oortjie" + (b === aktief ? " op" : ""), b.textContent.trim());
           o.type = "button";
+          if (b.dataset.afdeling) o.dataset.afdeling = b.dataset.afdeling;
           o.setAttribute("role", "tab");
           o.setAttribute("aria-selected", String(b === aktief));
           o.addEventListener("click", () => b.click());

@@ -49,3 +49,10 @@
   color: #fff;
   border-left-color: transparent;
 }
+/* Dieselfde vir die oortjies bo-aan (admin-kop.js kopieer data-afdeling). */
+.ak-oortjie[data-afdeling="kolkie"],
+.ak-oortjie[data-afdeling="kolkie-kinders"] { background: #FF491B !important; color: #fff !important; }
+.ak-oortjie[data-afdeling="kolkie"]:hover,
+.ak-oortjie[data-afdeling="kolkie-kinders"]:hover { background: #E63E12 !important; }
+.ak-oortjie[data-afdeling="kolkie"].op,
+.ak-oortjie[data-afdeling="kolkie-kinders"].op { background: #C8360F !important; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #C8360F; }
