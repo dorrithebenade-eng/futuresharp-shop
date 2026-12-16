@@ -31,3 +31,21 @@
 .pk-st-t { background: #E8E6E1; color: #5B5B5B; }
 .pk-klein-knop { border: 1px solid #2E7D71; color: #2E7D71; background: #fff; border-radius: 7px; font: 600 12px var(--font-liggaam); padding: 3px 9px; cursor: pointer; margin-left: 4px; }
 @media (max-width: 640px) { .pk-vry { grid-template-columns: minmax(0, 1fr) 90px 40px; } }
+
+/* KolKie se kieslys-pille is KolKie-oranje (Dorrithé, 16 Des 2026). */
+.paneel-kieslys-item[data-afdeling="kolkie"],
+.paneel-kieslys-item[data-afdeling="kolkie-kinders"] {
+  background: #FF491B;
+  color: #fff;
+  opacity: 1;
+  border-radius: 99px;
+  border-left-color: transparent;
+}
+.paneel-kieslys-item[data-afdeling="kolkie"]:hover,
+.paneel-kieslys-item[data-afdeling="kolkie-kinders"]:hover { background: #E63E12; }
+.paneel-kieslys-item[data-afdeling="kolkie"].aktief,
+.paneel-kieslys-item[data-afdeling="kolkie-kinders"].aktief {
+  background: #C8360F;
+  color: #fff;
+  border-left-color: transparent;
+}

@@ -95,16 +95,13 @@
     if (pk) { wys_padkaart(pk.dataset.padkaart, pk.dataset.naam); return; }
   }
 
-  function wys_padkaart(tok, naam) {
-    const o = document.createElement("div");
-    o.className = "pkk-oorleg";
-    o.innerHTML = `<div class="pkk-raam" role="dialog" aria-label="Padkaart">
-      <div class="pkk-raam-kop"><b>${e(naam)} se padkaart</b><button type="button" class="pk-klein-knop" data-toe>Maak toe</button></div>
-      <iframe src="${APP}/index.html?kaart=1#${encodeURIComponent(tok)}" title="Padkaart"></iframe></div>`;
-    const toe = () => o.remove();
-    o.addEventListener("click", (g) => { if (g.target === o || g.target.closest("[data-toe]")) toe(); });
-    document.addEventListener("keydown", function esc(g) { if (g.key === "Escape") { toe(); document.removeEventListener("keydown", esc); } });
-    document.body.appendChild(o);
+  // Die padkaart maak in 'n eie venster oop (soos 'n foon so groot). In 'n
+  // ingebedde raam laai die app nie betroubaar nie, want blaaiers beperk
+  // dikwels 'n ander webwerf binne die paneel.
+  function wys_padkaart(tok) {
+    const url = `${APP}/index.html?kaart=1#${encodeURIComponent(tok)}`;
+    const w = window.open(url, "kolkie-padkaart", "width=460,height=900");
+    if (!w) window.open(url, "_blank");
   }
 
   function teken_blokke(L) {
