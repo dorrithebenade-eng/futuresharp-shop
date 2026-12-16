@@ -43,6 +43,11 @@ exports.handler = async (event, context) => {
         dae: Number(k.dae) || 0,
         antwoorde: Number(k.antwoorde) || 0,
         reg: Number(k.reg) || 0,
+        // Profiel (kolom 'Profiel'): wat die ouer nog moet aanvul.
+        het_van: !!k.het_van,
+        geslag: k.geslag || "",
+        geboorte: k.geboorte || "",
+        aanvul_epos: k.aanvul_epos || "",
       };
     });
     return {

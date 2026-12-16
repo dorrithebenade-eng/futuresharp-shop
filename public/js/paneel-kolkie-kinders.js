@@ -53,6 +53,7 @@
       .pkk-tabel tr.pkk-gekies td{background:#E3F5F2}
       .pkk-st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px}
       .pkk-st.b{background:#E3F5F2;color:#00796B}.pkk-st.g{background:#FFF1D6;color:#9A6A00}
+      .pkk-klein{font-size:12px;color:var(--teks-sag,#667);margin-top:3px}
       .pkk-oorleg{position:fixed;inset:0;background:rgba(29,37,64,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
       .pkk-raam{background:#FFF8EC;border-radius:18px;width:min(460px,100%);height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
       .pkk-raam-kop{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid #eee;background:#fff}
@@ -74,7 +75,7 @@
       <div id="pkk-blokke" class="pkk-blokke"></div>
       <div id="pkk-pad" class="pkk-pad"></div>
       <div class="pk-tabel-houer"><table class="pk-tabel pkk-tabel">
-        <thead><tr><th>Kind</th><th>Ouer se e-pos</th><th>Ken tot</th><th>Dae gespeel</th><th>Laas gespeel</th><th>Stand</th><th>Bron</th><th></th></tr></thead>
+        <thead><tr><th>Kind</th><th>Ouer se e-pos</th><th>Ken tot</th><th>Dae gespeel</th><th>Laas gespeel</th><th>Stand</th><th>Profiel</th><th>Bron</th><th></th></tr></thead>
         <tbody id="pkk-ry"></tbody>
       </table></div>`;
     $("#pkk-ry").addEventListener("click", klik);
@@ -143,6 +144,17 @@
     $("#pkk-pad").innerHTML = s.join("");
   }
 
+  // Profiel: wat die ouer nog moet aanvul (van, seun of dogter, geboortedatum).
+  function profiel(k) {
+    const kort = [];
+    if (!k.het_van) kort.push("van");
+    if (!k.geslag) kort.push("seun of dogter");
+    if (!k.geboorte) kort.push("geboortedatum");
+    const epos = k.aanvul_epos ? `<div class="pkk-klein">Aanvul-e-pos ${e(skuins(k.aanvul_epos))}</div>` : "";
+    if (!kort.length) return `<span class="pkk-st b">Volledig</span>${epos}`;
+    return `<span class="pkk-st g">Kort: ${e(kort.join(", "))}</span>${epos}`;
+  }
+
   function teken_tabel(L) {
     const bron = (b) => (b === "deel" ? "Deelskakel" : b === "webblad" ? "Webblad" : "—");
     $("#pkk-ry").innerHTML = L.length
@@ -153,12 +165,13 @@
           <td>${k.dae}</td>
           <td>${e(skuins(laas(k)))}</td>
           <td><span class="pkk-st ${k.betaal ? "b" : "g"}">${k.betaal ? "Betaal" : "Gratis"}</span></td>
+          <td>${profiel(k)}</td>
           <td>${bron(k.bron)}</td>
           <td style="white-space:nowrap">${k.verslag
             ? `<button type="button" class="pk-klein-knop" data-padkaart="${e(k.verslag)}" data-naam="${e(k.bynaam)}">Padkaart</button><a class="pk-klein-knop" href="${APP}/verslag.html#${encodeURIComponent(k.verslag)}" target="_blank" rel="noopener">Verslag</a>`
             : ""}</td>
         </tr>`).join("")
-      : `<tr><td colspan="8" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
+      : `<tr><td colspan="9" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
   }
 
   async function laai() {
