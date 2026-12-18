@@ -52,7 +52,7 @@
     const r = await fetch("/.netlify/functions/kolkie-prys", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ getal: toestand.getal, epos: toestand.epos || undefined, koepon_kode: toestand.koepon_kode || undefined }),
+      body: JSON.stringify({ getal: toestand.getal, epos: toestand.epos || undefined, koepon_kode: toestand.koepon_kode || undefined, geen_outo: toestand.geen_outo || undefined }),
     });
     if (!r.ok) throw new Error(r.status);
     const p = await r.json();
@@ -61,7 +61,8 @@
       toestand.koepon_kode = "";
     }
     // Die gesin se persoonlike koepon word deur die bediener vanself toegepas.
-    if (!toestand.koepon_kode && p.koepon && p.koepon.kode) toestand.koepon_kode = p.koepon.kode;
+    // Nie as die ouer dit doelbewus verwyder het nie (geen_outo).
+    if (!toestand.koepon_kode && !toestand.geen_outo && p.koepon && p.koepon.kode) toestand.koepon_kode = p.koepon.kode;
     toestand.p = p;
   }
 
@@ -143,7 +144,7 @@
       });
     }
     const weg = document.getElementById("kb-kode-weg");
-    if (weg) weg.addEventListener("click", () => { toestand.koepon_kode = ""; wys_betaalblad(); });
+    if (weg) weg.addEventListener("click", () => { toestand.koepon_kode = ""; toestand.geen_outo = true; wys_betaalblad(); });
 
     document.getElementById("kb-betaal").addEventListener("click", betaal);
   }
@@ -166,7 +167,7 @@
       const r = await fetch("/.netlify/functions/begin-kolkie-betaling", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ epos: toestand.epos, getal: toestand.getal, taal: taal(), koepon_kode: toestand.koepon_kode || undefined, verslag: toestand.verslag || undefined }),
+        body: JSON.stringify({ epos: toestand.epos, getal: toestand.getal, taal: taal(), koepon_kode: toestand.koepon_kode || undefined, geen_outo: toestand.geen_outo || undefined, verslag: toestand.verslag || undefined }),
       });
       const d = await r.json().catch(() => ({}));
       if (d.gratis && d.bestelnommer) return wys_bevestiging(d.bestelnommer);
@@ -256,7 +257,7 @@
     koppel_taal();
     const bestelnommer = q.get("bestelnommer");
     if (bestelnommer) return wys_bevestiging(bestelnommer);
-    if (toestand.verslag && !toestand.koepon_kode) {
+    if (toestand.verslag && !toestand.koepon_kode && !toestand.geen_outo) {
       // Van die slotskerm af: vra die gesin se koepon (en stuur die e-pos nou).
       fetch("/.netlify/functions/kolkie-proef-nou", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ verslag: toestand.verslag }) })
         .then((r) => r.json()).then((d) => { if (d && d.kode) toestand.koepon_kode = d.kode; }).catch(() => {})

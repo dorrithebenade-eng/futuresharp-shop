@@ -48,6 +48,7 @@ exports.handler = async (event, context) => {
         geslag: k.geslag || "",
         geboorte: k.geboorte || "",
         aanvul_epos: k.aanvul_epos || "",
+        is_toets: !!k.is_test,
       };
     });
     return {

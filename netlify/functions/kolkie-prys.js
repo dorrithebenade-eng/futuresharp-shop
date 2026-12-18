@@ -15,7 +15,7 @@ exports.handler = async (event) => {
     return { statusCode: 400, body: "Ongeldige JSON" };
   }
   const instelling = await kry_instelling();
-  const prys = await bereken_prys(instelling, invoer.getal, invoer.koepon_kode, skoon_epos(invoer.epos));
+  const prys = await bereken_prys(instelling, invoer.getal, invoer.koepon_kode, skoon_epos(invoer.epos), invoer.geen_outo === true);
   return {
     statusCode: 200,
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },

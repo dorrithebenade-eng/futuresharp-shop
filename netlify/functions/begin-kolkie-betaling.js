@@ -45,7 +45,7 @@ exports.handler = async (event) => {
   if (!epos) return json(400, { fout_kode: "GEEN_EPOS" });
 
   const instelling = await kry_instelling();
-  const prys = await bereken_prys(instelling, invoer.getal, invoer.koepon_kode, epos);
+  const prys = await bereken_prys(instelling, invoer.getal, invoer.koepon_kode, epos, invoer.geen_outo === true);
   if (invoer.koepon_kode && prys.koepon_fout) return json(400, { fout_kode: prys.koepon_fout });
 
   const bestelnommer = maak_bestelnommer();

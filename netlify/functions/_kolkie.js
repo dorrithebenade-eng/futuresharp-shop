@@ -148,7 +148,9 @@ function skoon_getal(g) {
   return Math.min(Math.max(n, 1), MAKS_KINDERS);
 }
 
-async function bereken_prys(instelling, getal_in, koepon_kode, epos) {
+// geen_outo: die ouer het die outomatiese persoonlike koepon doelbewus
+// verwyder (bv. om 'n gratis kode te gebruik); dan word dit nie weer toegepas nie.
+async function bereken_prys(instelling, getal_in, koepon_kode, epos, geen_outo) {
   const getal = skoon_getal(getal_in);
   const per_kind_sent = Math.round(instelling.prys_sent);
   const aanbod = aanbod_geld(instelling);
@@ -161,7 +163,7 @@ async function bereken_prys(instelling, getal_in, koepon_kode, epos) {
     const k = await toets_kolkie_koepon(koepon_kode, epos);
     if (k.fout_kode) koepon_fout = k.fout_kode;
     else koepon = k.koepon;
-  } else if (epos) {
+  } else if (epos && !geen_outo) {
     // Die gesin se persoonlike koepon (kolkie-proef-epos) word vanself
     // toegepas, ook as die ouer van die app af kom sonder die e-pos se skakel.
     const proef = await kry_store("kolkie-proef").get(epos, { type: "json" });

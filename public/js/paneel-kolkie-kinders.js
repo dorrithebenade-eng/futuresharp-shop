@@ -54,6 +54,15 @@
       .pkk-st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px}
       .pkk-st.b{background:#E3F5F2;color:#00796B}.pkk-st.g{background:#FFF1D6;color:#9A6A00}
       .pkk-vars{display:flex;align-items:center;gap:10px;color:var(--teks-sag,#667);font-size:13px;margin:0 0 10px}
+      .pkk-st.t{background:#E8E6F5;color:#4B4590}
+      .pkk-skakel{display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer}
+      .pkk-vorm{background:#fff;border-radius:18px;padding:22px;width:min(420px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+      .pkk-vorm h3{margin:0 0 4px}
+      .pkk-vorm label{display:grid;gap:4px;font-size:14px;color:var(--teks-sag,#556)}
+      .pkk-vorm input,.pkk-vorm select{font:inherit;padding:8px 10px;border:1px solid #ccd;border-radius:10px}
+      .pkk-vorm-knoppe{display:flex;justify-content:flex-end;gap:8px}
+      .pkk-vorm [type=submit]{background:#00A291;color:#fff;border:0;border-radius:10px;padding:8px 18px;font:inherit;font-weight:600;cursor:pointer}
+      .pkk-vorm [type=submit]:disabled{opacity:.6}
       .pkk-klein{font-size:12px;color:var(--teks-sag,#667);margin-top:3px}
       .pkk-oorleg{position:fixed;inset:0;background:rgba(29,37,64,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
       .pkk-raam{background:#FFF8EC;border-radius:18px;width:min(460px,100%);height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -72,7 +81,8 @@
     afd.innerHTML = `
       <h2 class="paneel-afdeling-titel">KolKie: Kinders</h2>
       <p class="pk-hulp">Waar elke kind op die pad is. Rol die pad sywaarts tot by 100. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
-      <p class="pkk-vars"><span id="pkk-tyd"></span> <button type="button" class="pk-klein-knop" id="pkk-herlaai">Herlaai</button></p>
+      <p class="pkk-vars"><span id="pkk-tyd"></span> <button type="button" class="pk-klein-knop" id="pkk-herlaai">Herlaai</button>
+        <label class="pkk-skakel"><input type="checkbox" id="pkk-toets"> Wys toetsprofiele (<span id="pkk-toets-n">0</span>)</label></p>
       <p id="pkk-status" class="pk-status" role="status"></p>
       <div id="pkk-blokke" class="pkk-blokke"></div>
       <div id="pkk-pad" class="pkk-pad"></div>
@@ -82,6 +92,7 @@
       </table></div>`;
     $("#pkk-ry").addEventListener("click", klik);
     $("#pkk-herlaai").addEventListener("click", () => laai());
+    $("#pkk-toets").addEventListener("change", teken_alles);
     $("#pkk-pad").addEventListener("click", (g) => {
       const n = g.target.closest("[data-kind]");
       if (n) merk(n.dataset.kind);
@@ -97,6 +108,8 @@
   function klik(g) {
     const pk = g.target.closest("[data-padkaart]");
     if (pk) { wys_padkaart(pk.dataset.padkaart, pk.dataset.naam); return; }
+    const wy = g.target.closest("[data-wysig]");
+    if (wy) { const k = LYS.find((x) => x.id === wy.dataset.wysig); if (k) wys_wysig(k); }
   }
 
   // Die padkaart maak in 'n eie venster oop (soos 'n foon so groot). In 'n
@@ -106,6 +119,67 @@
     const url = `${APP}/index.html?kaart=1#${encodeURIComponent(tok)}`;
     const w = window.open(url, "kolkie-padkaart", "width=460,height=900");
     if (!w) window.open(url, "_blank");
+  }
+
+  // Toetsprofiele (is_toets) tel nooit in die syfers nie, en wys net in die
+  // pad en tabel as "Wys toetsprofiele" aangeskakel is.
+  function teken_alles() {
+    if (!LYS) return;
+    const regte = LYS.filter((k) => !k.is_toets);
+    const toets = LYS.length - regte.length;
+    $("#pkk-toets-n").textContent = toets;
+    const wys = $("#pkk-toets").checked ? LYS : regte;
+    teken_blokke(regte);
+    teken_pad(wys);
+    teken_tabel(wys);
+  }
+
+  // Wysig-vorm: ouer se e-pos, taal, geboortedatum en geslag (kol_fs_update).
+  function wys_wysig(k) {
+    const o = document.createElement("div");
+    o.className = "pkk-oorleg";
+    const vandag_iso = vandag();
+    o.innerHTML = `<form class="pkk-vorm" novalidate>
+      <h3>Wysig ${e(k.bynaam)}</h3>
+      <label>Ouer se e-posadres<input type="email" name="email" value="${e(k.epos)}" required></label>
+      <label>Taal<select name="lang"><option value="af"${k.taal === "en" ? "" : " selected"}>Afrikaans</option><option value="en"${k.taal === "en" ? " selected" : ""}>Engels</option></select></label>
+      <label>Geboortedatum<input type="date" name="gb" value="${e(k.geboorte)}" max="${vandag_iso}"></label>
+      <label>Geslag<select name="g"><option value=""${k.geslag ? "" : " selected"}>Onbekend</option><option value="m"${k.geslag === "m" ? " selected" : ""}>Seun</option><option value="v"${k.geslag === "v" ? " selected" : ""}>Dogter</option></select></label>
+      <p class="pk-status pk-fout" role="alert" hidden></p>
+      <div class="pkk-vorm-knoppe"><button type="button" class="pk-klein-knop" data-toe>Kanselleer</button><button type="submit" class="pk-knop">Stoor</button></div>
+    </form>`;
+    const vorm = o.querySelector("form"), fout = o.querySelector("[role=alert]");
+    const toe = () => o.remove();
+    o.addEventListener("click", (g) => { if (g.target === o || g.target.closest("[data-toe]")) toe(); });
+    vorm.addEventListener("submit", async (g) => {
+      g.preventDefault();
+      fout.hidden = true;
+      const v = Object.fromEntries(new FormData(vorm).entries());
+      const oud = { email: k.epos, lang: k.taal || "af", gb: k.geboorte || "", g: k.geslag || "" };
+      const verander = {};
+      for (const sl of Object.keys(oud)) if ((v[sl] || "").trim() !== oud[sl]) verander[sl] = (v[sl] || "").trim();
+      if (!Object.keys(verander).length) { toe(); return; }
+      if ("email" in verander && !confirm(`Die ouer se e-posadres verander na ${verander.email}. Verslae en e-posse gaan dan na die nuwe adres. Gaan voort?`)) return;
+      const knop = vorm.querySelector("[type=submit]");
+      knop.disabled = true;
+      try {
+        const r = await fetch("/.netlify/functions/kolkie-kind-wysig", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", ...(await kop()) },
+          body: JSON.stringify({ kid: k.id, ...verander }),
+        });
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || !d.ok) throw new Error((d && d.fout) || `Status ${r.status}`);
+        toe();
+        laai(true);
+      } catch (f) {
+        fout.textContent = f.message || String(f);
+        fout.hidden = false;
+        knop.disabled = false;
+      }
+    });
+    document.body.appendChild(o);
+    vorm.querySelector("input[name=email]").focus();
   }
 
   function teken_blokke(L) {
@@ -162,7 +236,7 @@
     const bron = (b) => (b === "deel" ? "Deelskakel" : b === "webblad" ? "Webblad" : "—");
     $("#pkk-ry").innerHTML = L.length
       ? L.map((k) => `<tr data-id="${e(k.id)}" class="${is_stil(k) ? "pkk-stil" : ""}">
-          <td><b>${e(k.bynaam)}</b></td>
+          <td><b>${e(k.bynaam)}</b>${k.is_toets ? ' <span class="pkk-st t">Toets</span>' : ""}</td>
           <td>${k.epos ? `<a href="mailto:${e(k.epos)}">${e(k.epos)}</a>` : "—"}</td>
           <td>${k.ken > 0 ? k.ken : "Begin"}</td>
           <td>${k.dae}</td>
@@ -172,7 +246,7 @@
           <td>${bron(k.bron)}</td>
           <td style="white-space:nowrap">${k.verslag
             ? `<button type="button" class="pk-klein-knop" data-padkaart="${e(k.verslag)}" data-naam="${e(k.bynaam)}">Padkaart</button><a class="pk-klein-knop" href="${APP}/verslag.html#${encodeURIComponent(k.verslag)}" target="_blank" rel="noopener">Verslag</a>`
-            : ""}</td>
+            : ""}<button type="button" class="pk-klein-knop" data-wysig="${e(k.id)}">Wysig</button></td>
         </tr>`).join("")
       : `<tr><td colspan="9" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
   }
@@ -189,10 +263,9 @@
       const r = await fetch("/.netlify/functions/kolkie-kinders", { headers: await kop() });
       const d = await r.json().catch(() => null);
       if (!r.ok || !d) throw new Error((d && d.fout) || `Status ${r.status}`);
-      LYS = d.kinders.slice().sort((a, b) => b.ken - a.ken || String(laas(b)).localeCompare(String(laas(a))));
-      teken_blokke(LYS);
-      teken_pad(LYS);
-      teken_tabel(LYS);
+      // Alfabeties volgens naam (Afrikaanse sortering, hoofletters maak nie saak nie).
+      LYS = d.kinders.slice().sort((a, b) => String(a.bynaam).localeCompare(String(b.bynaam), "af", { sensitivity: "base" }));
+      teken_alles();
       s.textContent = "";
       const nou = new Date();
       $("#pkk-tyd").textContent = "Bygewerk om " + nou.toLocaleTimeString("af-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ". Werk elke 30 sekondes vanself by.";

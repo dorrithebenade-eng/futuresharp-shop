@@ -25,5 +25,7 @@ const sluit_profiel_oop = (rtok, kode) => kolkie_rpc("kol_fs_unlock", { rtok, ko
 const proef_tou = () => kolkie_rpc("kol_fs_trial_queue", {});
 const merk_proef = (kid, koepon) => kolkie_rpc("kol_fs_trial_mark", { kid, koepon });
 const kinders_lys = () => kolkie_rpc("kol_fs_kids", {});
+// Paneel se Wysig-vorm: net velde wat verander, die res null (bly soos hulle is).
+const wysig_kind = (kid, velde) => kolkie_rpc("kol_fs_update", { kid, ...velde });
 
-module.exports = { sluit_profiel_oop, proef_tou, merk_proef, kinders_lys };
+module.exports = { sluit_profiel_oop, proef_tou, merk_proef, kinders_lys, wysig_kind };
