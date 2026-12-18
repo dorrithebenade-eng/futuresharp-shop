@@ -63,6 +63,14 @@
       .pkk-vorm-knoppe{display:flex;justify-content:flex-end;gap:8px}
       .pkk-vorm [type=submit]{background:#00A291;color:#fff;border:0;border-radius:10px;padding:8px 18px;font:inherit;font-weight:600;cursor:pointer}
       .pkk-vorm [type=submit]:disabled{opacity:.6}
+      .pkk-hoof{cursor:pointer}.pkk-hoof:hover td{background:#FAF7F2}
+      .pkk-naam{white-space:nowrap}
+      .pkk-pyl{display:inline-block;width:16px;color:#00A291;transition:transform .15s}
+      .pkk-hoof.oop .pkk-pyl{transform:rotate(90deg)}
+      .pkk-detail td{background:#FBFAF7;border-top:0;padding:4px 10px 14px 30px}
+      .pkk-det{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:flex-start}
+      .pkk-det small{display:block;font-size:11.5px;color:var(--teks-sag,#778);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
+      .pkk-det-knoppe{display:flex;gap:6px;align-self:center;margin-left:auto}
       .pkk-klein{font-size:12px;color:var(--teks-sag,#667);margin-top:3px}
       .pkk-oorleg{position:fixed;inset:0;background:rgba(29,37,64,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
       .pkk-raam{background:#FFF8EC;border-radius:18px;width:min(460px,100%);height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -87,7 +95,7 @@
       <div id="pkk-blokke" class="pkk-blokke"></div>
       <div id="pkk-pad" class="pkk-pad"></div>
       <div class="pk-tabel-houer"><table class="pk-tabel pkk-tabel">
-        <thead><tr><th>Kind</th><th>Ouer se e-pos</th><th>Ken tot</th><th>Dae gespeel</th><th>Laas gespeel</th><th>Stand</th><th>Profiel</th><th>Bron</th><th></th></tr></thead>
+        <thead><tr><th>Kind</th><th>Ken tot</th><th>Laas gespeel</th><th>Stand</th></tr></thead>
         <tbody id="pkk-ry"></tbody>
       </table></div>`;
     $("#pkk-ry").addEventListener("click", klik);
@@ -100,7 +108,8 @@
   }
 
   function merk(id) {
-    document.querySelectorAll("#pkk-ry tr").forEach((tr) => tr.classList.toggle("pkk-gekies", tr.dataset.id === id));
+    if (!OOP.has(id)) { OOP.add(id); const t = document.querySelector(`#pkk-ry tr[data-vou="${CSS.escape(id)}"]`); if (t) { t.classList.add("oop"); t.nextElementSibling.hidden = false; } }
+    document.querySelectorAll("#pkk-ry tr.pkk-hoof").forEach((tr) => tr.classList.toggle("pkk-gekies", tr.dataset.id === id));
     const tr = document.querySelector(`#pkk-ry tr[data-id="${CSS.escape(id)}"]`);
     if (tr) tr.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -108,6 +117,15 @@
   function klik(g) {
     const pk = g.target.closest("[data-padkaart]");
     if (pk) { wys_padkaart(pk.dataset.padkaart, pk.dataset.naam); return; }
+    const vou = g.target.closest("[data-vou]");
+    if (vou && !g.target.closest("a,button")) {
+      const id = vou.dataset.vou, det = vou.nextElementSibling;
+      const oop = !OOP.has(id);
+      if (oop) OOP.add(id); else OOP.delete(id);
+      vou.classList.toggle("oop", oop);
+      if (det) det.hidden = !oop;
+      return;
+    }
     const wy = g.target.closest("[data-wysig]");
     if (wy) { const k = LYS.find((x) => x.id === wy.dataset.wysig); if (k) wys_wysig(k); }
   }
@@ -212,9 +230,10 @@
       const x = X(Number(t));
       s.push(`<image href="${APP}/kop.png" x="${x - 17}" y="${RY - 62}" width="34" height="38"/>`);
       ks.forEach((k, j) => {
-        const y = RY - 70 - j * 26, w = Math.max(56, k.bynaam.length * 7.4 + 20);
+        const nm = String(k.bynaam).split(/\s+/)[0];
+        const y = RY - 70 - j * 26, w = Math.max(56, nm.length * 7.4 + 20);
         const kl = is_stil(k) ? "#E9A08C" : "#00A291";
-        s.push(`<g data-kind="${e(k.id)}"><rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="22" rx="11" fill="${kl}"/><text x="${x}" y="${y - 4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">${e(k.bynaam)}</text></g>`);
+        s.push(`<g data-kind="${e(k.id)}"><rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="22" rx="11" fill="${kl}"/><text x="${x}" y="${y - 4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">${e(nm)}</text><title>${e(k.bynaam)}</title></g>`);
       });
     });
     s.push("</svg>");
@@ -232,23 +251,36 @@
     return `<span class="pkk-st g">Kort: ${e(kort.join(", "))}</span>${epos}`;
   }
 
+  // Tabel met invou: die ry wys net die kern (naam, ken tot, laas gespeel,
+  // stand); 'n klik op die ry vou die res onder die naam oop. Oop rye bly oop
+  // wanneer die lys vanself herlaai.
+  const OOP = new Set();
   function teken_tabel(L) {
     const bron = (b) => (b === "deel" ? "Deelskakel" : b === "webblad" ? "Webblad" : "—");
+    const kort_profiel = (k) => {
+      const n = (k.het_van ? 0 : 1) + (k.geslag ? 0 : 1) + (k.geboorte ? 0 : 1);
+      return n ? `<span class="pkk-st g">Profiel kort ${n}</span>` : "";
+    };
     $("#pkk-ry").innerHTML = L.length
-      ? L.map((k) => `<tr data-id="${e(k.id)}" class="${is_stil(k) ? "pkk-stil" : ""}">
-          <td><b>${e(k.bynaam)}</b>${k.is_toets ? ' <span class="pkk-st t">Toets</span>' : ""}</td>
-          <td>${k.epos ? `<a href="mailto:${e(k.epos)}">${e(k.epos)}</a>` : "—"}</td>
+      ? L.map((k) => {
+          const oop = OOP.has(k.id);
+          return `<tr data-id="${e(k.id)}" data-vou="${e(k.id)}" class="pkk-hoof ${is_stil(k) ? "pkk-stil" : ""} ${oop ? "oop" : ""}">
+          <td class="pkk-naam"><span class="pkk-pyl" aria-hidden="true">▸</span><b>${e(k.bynaam)}</b>${k.is_toets ? ' <span class="pkk-st t">Toets</span>' : ""}</td>
           <td>${k.ken > 0 ? k.ken : "Begin"}</td>
-          <td>${k.dae}</td>
           <td>${e(skuins(laas(k)))}</td>
-          <td><span class="pkk-st ${k.betaal ? "b" : "g"}">${k.betaal ? "Betaal" : "Gratis"}</span></td>
-          <td>${profiel(k)}</td>
-          <td>${bron(k.bron)}</td>
-          <td style="white-space:nowrap">${k.verslag
+          <td><span class="pkk-st ${k.betaal ? "b" : "g"}">${k.betaal ? "Betaal" : "Gratis"}</span> ${kort_profiel(k)}</td>
+        </tr>
+        <tr class="pkk-detail" ${oop ? "" : "hidden"}><td colspan="4"><div class="pkk-det">
+          <div><small>Ouer se e-pos</small>${k.epos ? `<a href="mailto:${e(k.epos)}">${e(k.epos)}</a>` : "—"}</div>
+          <div><small>Dae gespeel</small>${k.dae}</div>
+          <div><small>Profiel</small>${profiel(k)}</div>
+          <div><small>Bron</small>${bron(k.bron)}</div>
+          <div class="pkk-det-knoppe">${k.verslag
             ? `<button type="button" class="pk-klein-knop" data-padkaart="${e(k.verslag)}" data-naam="${e(k.bynaam)}">Padkaart</button><a class="pk-klein-knop" href="${APP}/verslag.html#${encodeURIComponent(k.verslag)}" target="_blank" rel="noopener">Verslag</a>`
-            : ""}<button type="button" class="pk-klein-knop" data-wysig="${e(k.id)}">Wysig</button></td>
-        </tr>`).join("")
-      : `<tr><td colspan="9" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
+            : ""}<button type="button" class="pk-klein-knop" data-wysig="${e(k.id)}">Wysig</button></div>
+        </div></td></tr>`;
+        }).join("")
+      : `<tr><td colspan="4" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
   }
 
   let BESIG = false;
