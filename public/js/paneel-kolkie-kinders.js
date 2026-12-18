@@ -55,7 +55,14 @@
       .pkk-st.b{background:#E3F5F2;color:#00796B}.pkk-st.g{background:#FFF1D6;color:#9A6A00}
       .pkk-vars{display:flex;align-items:center;gap:10px;color:var(--teks-sag,#667);font-size:13px;margin:0 0 10px}
       .pkk-st.t{background:#E8E6F5;color:#4B4590}
-      .pkk-skakel{display:inline-flex;align-items:center;gap:6px;margin-left:auto;cursor:pointer}
+      .pkk-filter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+      .pkk-filter button{font:inherit;font-size:13px;border:1px solid #d9d4c8;background:#fff;border-radius:99px;padding:5px 12px;cursor:pointer}
+      .pkk-filter button span{opacity:.6;margin-left:2px}
+      .pkk-filter button.op{background:#1D2540;color:#fff;border-color:#1D2540}
+      .pkk-st.s-betaal{background:#E3F5F2;color:#00796B}.pkk-st.s-gratis{background:#FFF1D6;color:#9A6A00}
+      .pkk-st.s-proef{background:#E6EEF8;color:#2F5C8A}.pkk-st.s-toets{background:#E8E6F5;color:#4B4590}
+      .pkk-stand{position:relative;display:inline-block}
+      .pkk-kol{position:absolute;top:-5px;right:-5px;width:10px;height:10px;border-radius:50%;background:#FF491B;border:2px solid #fff}
       .pkk-vorm{background:#fff;border-radius:18px;padding:22px;width:min(420px,100%);display:grid;gap:12px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
       .pkk-vorm h3{margin:0 0 4px}
       .pkk-vorm label{display:grid;gap:4px;font-size:14px;color:var(--teks-sag,#556)}
@@ -90,7 +97,8 @@
       <h2 class="paneel-afdeling-titel">KolKie: Kinders</h2>
       <p class="pk-hulp">Waar elke kind op die pad is. Rol die pad sywaarts tot by 100. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
       <p class="pkk-vars"><span id="pkk-tyd"></span> <button type="button" class="pk-klein-knop" id="pkk-herlaai">Herlaai</button>
-        <label class="pkk-skakel"><input type="checkbox" id="pkk-toets"> Wys toetsprofiele (<span id="pkk-toets-n">0</span>)</label></p>
+</p>
+      <div class="pkk-filter" id="pkk-filter" role="tablist"></div>
       <p id="pkk-status" class="pk-status" role="status"></p>
       <div id="pkk-blokke" class="pkk-blokke"></div>
       <div id="pkk-pad" class="pkk-pad"></div>
@@ -100,7 +108,12 @@
       </table></div>`;
     $("#pkk-ry").addEventListener("click", klik);
     $("#pkk-herlaai").addEventListener("click", () => laai());
-    $("#pkk-toets").addEventListener("change", teken_alles);
+    $("#pkk-filter").addEventListener("click", (g) => {
+      const b = g.target.closest("[data-soort]");
+      if (!b) return;
+      FILTER = b.dataset.soort;
+      teken_alles();
+    });
     $("#pkk-pad").addEventListener("click", (g) => {
       const n = g.target.closest("[data-kind]");
       if (n) merk(n.dataset.kind);
@@ -139,14 +152,20 @@
     if (!w) window.open(url, "_blank");
   }
 
-  // Toetsprofiele (is_toets) tel nooit in die syfers nie, en wys net in die
-  // pad en tabel as "Wys toetsprofiele" aangeskakel is.
+  // Soorte registrasie (bepaal deur kolkie-kinders.js): betaal, gratis,
+  // proef en toets. Toetsprofiele tel nooit in die syfers nie. Die filter
+  // "Alles" wys alle registrasies behalwe toetse.
+  const SOORTE = { betaal: "Betaal", gratis: "Gratis", proef: "Proef", toets: "Toets" };
+  let FILTER = "alles";
+  const soort = (k) => k.soort || (k.is_toets ? "toets" : k.betaal ? "betaal" : "proef");
   function teken_alles() {
     if (!LYS) return;
-    const regte = LYS.filter((k) => !k.is_toets);
-    const toets = LYS.length - regte.length;
-    $("#pkk-toets-n").textContent = toets;
-    const wys = $("#pkk-toets").checked ? LYS : regte;
+    const regte = LYS.filter((k) => soort(k) !== "toets");
+    const tel = (s2) => LYS.filter((k) => soort(k) === s2).length;
+    const knop = (sl, t, n) => `<button type="button" data-soort="${sl}" class="${FILTER === sl ? "op" : ""}">${t} <span>${n}</span></button>`;
+    $("#pkk-filter").innerHTML = knop("alles", "Alles", regte.length) +
+      Object.entries(SOORTE).map(([sl, t]) => knop(sl, t, tel(sl))).join("");
+    const wys = FILTER === "alles" ? regte : LYS.filter((k) => soort(k) === FILTER);
     teken_blokke(regte);
     teken_pad(wys);
     teken_tabel(wys);
@@ -204,12 +223,12 @@
     const v = vandag();
     const week = L.filter((k) => k.laas_dag && dae_tussen(k.laas_dag, v) < 7).length;
     const by20 = L.filter((k) => k.ken >= 20).length;
-    const betaal = L.filter((k) => k.betaal).length;
+    const n = (s2) => L.filter((k) => soort(k) === s2).length;
     const stil = L.filter(is_stil).length;
-    const blok = (n, t) => `<div class="pkk-blok"><b>${n}</b>${t}</div>`;
+    const blok = (x, t) => `<div class="pkk-blok"><b>${x}</b>${t}</div>`;
     $("#pkk-blokke").innerHTML =
-      blok(L.length, "geregistreer") + blok(week, "het hierdie week gespeel") + blok(by20, "by 20 of verder") +
-      blok(betaal, "betaal") + blok(stil, `${STIL_DAE} dae of langer stil`);
+      blok(L.length, "geregistreer") + blok(n("betaal"), "betaal") + blok(n("gratis"), "gratis") + blok(n("proef"), "proef") +
+      blok(week, "het hierdie week gespeel") + blok(by20, "by 20 of verder") + blok(stil, `${STIL_DAE} dae of langer stil`);
   }
 
   function teken_pad(L) {
@@ -259,16 +278,16 @@
     const bron = (b) => (b === "deel" ? "Deelskakel" : b === "webblad" ? "Webblad" : "—");
     const kort_profiel = (k) => {
       const n = (k.het_van ? 0 : 1) + (k.geslag ? 0 : 1) + (k.geboorte ? 0 : 1);
-      return n ? `<span class="pkk-st g">Profiel kort ${n}</span>` : "";
+      return n ? `<i class="pkk-kol" title="Profiel kort ${n}: vou oop om te sien wat ontbreek"></i>` : "";
     };
     $("#pkk-ry").innerHTML = L.length
       ? L.map((k) => {
           const oop = OOP.has(k.id);
           return `<tr data-id="${e(k.id)}" data-vou="${e(k.id)}" class="pkk-hoof ${is_stil(k) ? "pkk-stil" : ""} ${oop ? "oop" : ""}">
-          <td class="pkk-naam"><span class="pkk-pyl" aria-hidden="true">▸</span><b>${e(k.bynaam)}</b>${k.is_toets ? ' <span class="pkk-st t">Toets</span>' : ""}</td>
+          <td class="pkk-naam"><span class="pkk-pyl" aria-hidden="true">▸</span><b>${e(k.bynaam)}</b></td>
           <td>${k.ken > 0 ? k.ken : "Begin"}</td>
           <td>${e(skuins(laas(k)))}</td>
-          <td><span class="pkk-st ${k.betaal ? "b" : "g"}">${k.betaal ? "Betaal" : "Gratis"}</span> ${kort_profiel(k)}</td>
+          <td><span class="pkk-stand">${kort_profiel(k)}<span class="pkk-st s-${soort(k)}">${SOORTE[soort(k)]}</span></span></td>
         </tr>
         <tr class="pkk-detail" ${oop ? "" : "hidden"}><td colspan="4"><div class="pkk-det">
           <div><small>Ouer se e-pos</small>${k.epos ? `<a href="mailto:${e(k.epos)}">${e(k.epos)}</a>` : "—"}</div>

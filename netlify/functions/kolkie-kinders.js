@@ -9,6 +9,28 @@
 
 const { kry_gebruiker_en_kontroleer_rol } = require("./_rol-kontrole");
 const { kinders_lys } = require("./_kolkie-app");
+const { kry_store } = require("./_blob-store");
+
+// Soort registrasie:
+//   toets  — in KolKie as toetsprofiel gemerk (is_test)
+//   proef  — nog nie oopgesluit nie (speel gratis tot by 20)
+//   betaal — oopgesluit met 'n kode uit 'n bestelling waarvoor meer as R0 betaal is
+//   gratis — oopgesluit sonder betaling (R0-bestelling, 100%-koepon, of 'n ander kode soos TOETSER)
+async function soort_van(k, kas) {
+  if (k.is_test) return "toets";
+  if (!k.oop) return "proef";
+  const kode = String(k.oop_kode || "");
+  if (!/^KK-/.test(kode)) return "gratis";
+  if (!kas.has(kode)) {
+    kas.set(kode, (async () => {
+      const rek = await kry_store("kolkie-kodes").get(kode, { type: "json" });
+      if (!rek || !rek.bestelnommer) return "gratis";
+      const b = await kry_store("kolkie-bestellings").get(String(rek.bestelnommer), { type: "json" });
+      return b && b.status === "Betaal" && Number(b.bedrag_sent) > 0 ? "betaal" : "gratis";
+    })().catch(() => "gratis"));
+  }
+  return kas.get(kode);
+}
 
 exports.handler = async (event, context) => {
   if (event.httpMethod !== "GET") {
@@ -24,7 +46,9 @@ exports.handler = async (event, context) => {
     if (!Array.isArray(lys)) {
       return { statusCode: 502, body: JSON.stringify({ fout: (lys && lys.error) || "Onverwagte antwoord van KolKie" }) };
     }
-    const kinders = lys.map((k) => {
+    const kas = new Map();
+    const soorte = await Promise.all(lys.map((k) => soort_van(k, kas)));
+    const kinders = lys.map((k, i) => {
       const top = Number(k.top) || 5;
       const ken = k.phase === "done" ? top : Math.max(0, top - 5);
       return {
@@ -49,6 +73,7 @@ exports.handler = async (event, context) => {
         geboorte: k.geboorte || "",
         aanvul_epos: k.aanvul_epos || "",
         is_toets: !!k.is_test,
+        soort: soorte[i],
       };
     });
     return {
