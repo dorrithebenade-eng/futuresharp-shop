@@ -53,6 +53,7 @@
       .pkk-tabel tr.pkk-gekies td{background:#E3F5F2}
       .pkk-st{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px}
       .pkk-st.b{background:#E3F5F2;color:#00796B}.pkk-st.g{background:#FFF1D6;color:#9A6A00}
+      .pkk-vars{display:flex;align-items:center;gap:10px;color:var(--teks-sag,#667);font-size:13px;margin:0 0 10px}
       .pkk-klein{font-size:12px;color:var(--teks-sag,#667);margin-top:3px}
       .pkk-oorleg{position:fixed;inset:0;background:rgba(29,37,64,.55);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px}
       .pkk-raam{background:#FFF8EC;border-radius:18px;width:min(460px,100%);height:min(92vh,980px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
@@ -71,6 +72,7 @@
     afd.innerHTML = `
       <h2 class="paneel-afdeling-titel">KolKie: Kinders</h2>
       <p class="pk-hulp">Waar elke kind op die pad is. Rol die pad sywaarts tot by 100. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
+      <p class="pkk-vars"><span id="pkk-tyd"></span> <button type="button" class="pk-klein-knop" id="pkk-herlaai">Herlaai</button></p>
       <p id="pkk-status" class="pk-status" role="status"></p>
       <div id="pkk-blokke" class="pkk-blokke"></div>
       <div id="pkk-pad" class="pkk-pad"></div>
@@ -79,6 +81,7 @@
         <tbody id="pkk-ry"></tbody>
       </table></div>`;
     $("#pkk-ry").addEventListener("click", klik);
+    $("#pkk-herlaai").addEventListener("click", () => laai());
     $("#pkk-pad").addEventListener("click", (g) => {
       const n = g.target.closest("[data-kind]");
       if (n) merk(n.dataset.kind);
@@ -174,10 +177,13 @@
       : `<tr><td colspan="9" class="pk-hulp">Nog geen kinders nie.</td></tr>`;
   }
 
-  async function laai() {
+  let BESIG = false;
+  async function laai(stil) {
     bou_skelet();
+    if (BESIG) return;
+    BESIG = true;
     const s = $("#pkk-status");
-    s.textContent = "Laai…";
+    if (!stil) s.textContent = "Laai…";
     s.classList.remove("pk-fout");
     try {
       const r = await fetch("/.netlify/functions/kolkie-kinders", { headers: await kop() });
@@ -188,11 +194,25 @@
       teken_pad(LYS);
       teken_tabel(LYS);
       s.textContent = "";
+      const nou = new Date();
+      $("#pkk-tyd").textContent = "Bygewerk om " + nou.toLocaleTimeString("af-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + ". Werk elke 30 sekondes vanself by.";
     } catch (f) {
       s.textContent = "Kon nie laai nie: " + (f.message || f);
       s.classList.add("pk-fout");
+    } finally {
+      BESIG = false;
     }
   }
+
+  // Bly op datum: herlaai elke 30 sekondes terwyl die afdeling oop is, en
+  // dadelik wanneer die blad weer sigbaar word (bv. terug na hierdie oortjie).
+  const sigbaar = () => {
+    const afd = document.querySelector(`[data-afdeling-inhoud="${AFDELING}"]`);
+    return afd && afd.offsetParent !== null && document.visibilityState === "visible";
+  };
+  setInterval(() => { if (LYS && sigbaar()) laai(true); }, 30000);
+  document.addEventListener("visibilitychange", () => { if (LYS && sigbaar()) laai(true); });
+  window.addEventListener("focus", () => { if (LYS && sigbaar()) laai(true); });
 
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll(`.paneel-kieslys-item[data-afdeling="${AFDELING}"]`).forEach((b) => b.addEventListener("click", laai));
