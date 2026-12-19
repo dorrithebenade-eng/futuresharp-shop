@@ -84,6 +84,15 @@
     for (var i = 0; i < KI.items.length; i++) {
       if (normaliseer(KI.items[i].naam) === soek) return true;
     }
+    // 'n Boek uit die Boeke-register (faktuur-boeke.js) is ook bekend. Dit is
+    // nie 'n werk- of uitgawe-item nie en hoort nie in daardie register nie.
+    if (typeof FBK !== "undefined" && FBK.pryse) {
+      var bekend = false;
+      FBK.pryse.forEach(function (_prys, boeknaam) {
+        if (normaliseer(boeknaam) === soek) bekend = true;
+      });
+      if (bekend) return true;
+    }
     return false;
   }
 
