@@ -106,6 +106,23 @@ function bo_begroting() {
   return { split, hoof };
 }
 
+function bo_fs_toegeken_sent(u) {
+  let som = 0;
+  (V.reels || []).forEach((r, ix) => {
+    const p = u.perReel[ix];
+    if (!p) return;
+    (r.verdeling || []).forEach((v) => {
+      if (v.ontvanger !== "Future Sharp") return;
+      const rand =
+        v.tipe === "pct"
+          ? ((Number(v.waarde) || 0) / 100) * (p.basisSent / 100)
+          : Number(v.waarde) || 0;
+      som += Math.round(rand * 100);
+    });
+  });
+  return som;
+}
+
 function bo_som() {
   const u = fs_bereken(bo_invoer());
   const skenking = (Number(V.skenking_sent) || 0) / 100;
@@ -163,7 +180,10 @@ function bo_som() {
 
     // In SENT, want die kop wys hulle direk. `oorskot` hierbo is in rand.
     uitgawe_tekort,
-    nog_beskikbaar: Math.round(oorskot * 100),
+    // Wat reeds uitdruklik aan Future Sharp toegeken is (byvoorbeeld
+    // drukkoste), is toegeken en dus nie meer beskikbaar nie. Die oorskot self
+    // sluit dit in omdat dit in die hoofrekening bly.
+    nog_beskikbaar: Math.round(oorskot * 100) - bo_fs_toegeken_sent(u),
   };
 }
 
