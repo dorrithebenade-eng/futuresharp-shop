@@ -2882,6 +2882,7 @@ const WOORDEBOEK = {
   fu_stuur_epos: { af: "Stuur die faktuur per e-pos aan die kliënt", en: "Email the invoice to the client" },
   fu_totaal: { af: "Totaal verskuldig", en: "Total due" },
   fu_deur_paystack: { af: "Uitbetaal deur Paystack", en: "Paid out by Paystack" },
+  fu_met_hand_uitbetaal: { af: "Met die hand uitbetaal", en: "Paid out manually" },
   // Die belangrikste reël op die skerm: 'n ontvanger sonder 'n subrekening
   // kan nie deur Paystack betaal word nie, en sonder hierdie getal lyk dit of
   // almal outomaties betaal word.

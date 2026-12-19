@@ -181,6 +181,13 @@ function fu_vra() {
         "Geen — die faktuur is klaar betaal"
       )}</dd></div>`
     );
+  } else if (V.handmatig === true) {
+    // Met die hand betaal: geen Paystack nie, alle ontvangers word self betaal.
+    rye.push(
+      `<div><dt>${fu_t("fu_met_hand_uitbetaal", "Met die hand uitbetaal")}</dt><dd>${fu_ontvangerwoord(
+        tel.split + tel.hoof
+      )}</dd></div>`
+    );
   } else {
     rye.push(
       `<div><dt>${fu_t("fu_deur_paystack", "Uitbetaal deur Paystack")}</dt><dd>${fu_ontvangerwoord(
