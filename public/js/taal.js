@@ -2880,6 +2880,8 @@ const WOORDEBOEK = {
   fu_aan: { af: "Gefaktureer aan", en: "Billed to" },
   fu_proforma_aan: { af: "Proforma gaan aan", en: "Proforma goes to" },
   fu_stuur_epos: { af: "Stuur die faktuur per e-pos aan die kliënt", en: "Email the invoice to the client" },
+  fu_stuur_nota_aan: { af: "Met 'n merkie: die faktuur gaan per e-pos aan", en: "Ticked: the invoice is emailed to" },
+  fu_stuur_nota_af: { af: "Sonder 'n merkie: geen e-pos gaan uit nie. Reik uit, klik dan Druk en stuur die PDF self, byvoorbeeld per WhatsApp.", en: "Not ticked: no email is sent. Issue the invoice, then click Print and send the PDF yourself, for example by WhatsApp." },
   fu_totaal: { af: "Totaal verskuldig", en: "Total due" },
   fu_deur_paystack: { af: "Uitbetaal deur Paystack", en: "Paid out by Paystack" },
   fu_met_hand_uitbetaal: { af: "Met die hand uitbetaal", en: "Paid out manually" },

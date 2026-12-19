@@ -243,7 +243,8 @@ function fu_vra() {
         : `<label class="fu-stuur-epos"><input type="checkbox" id="fu-stuur-epos" checked> ${fu_t(
             "fu_stuur_epos",
             "Stuur die faktuur per e-pos aan die kliënt"
-          )}</label>`
+          )}</label>
+          <p class="fu-stuur-nota" id="fu-stuur-nota"></p>`
     }
     <div class="fu-knoppe">
       <button type="button" class="kaart-aksie fu-stil" id="fu-terug">${fu_t(
@@ -258,6 +259,24 @@ function fu_vra() {
 
   document.getElementById("fu-terug").addEventListener("click", fu_toe);
   document.getElementById("fu-doen").addEventListener("click", fu_doen);
+
+  // Die nota onder die blokkie sê presies wat gaan gebeur, vir albei keuses.
+  const blok = document.getElementById("fu-stuur-epos");
+  const nota = document.getElementById("fu-stuur-nota");
+  if (blok && nota) {
+    const werk_by = () => {
+      nota.innerHTML = blok.checked
+        ? fu_t("fu_stuur_nota_aan", "Met 'n merkie: die faktuur gaan per e-pos aan") +
+          " <b>" + fu_ontsnap(V.klient.epos) + "</b>."
+        : fu_t(
+            "fu_stuur_nota_af",
+            "Sonder 'n merkie: geen e-pos gaan uit nie. Reik uit, klik dan Druk en stuur die PDF self, byvoorbeeld per WhatsApp."
+          );
+      nota.classList.toggle("fu-stuur-nota-af", !blok.checked);
+    };
+    blok.addEventListener("change", werk_by);
+    werk_by();
+  }
 }
 
 /* HOEVEEL REELS GEEN KATEGORIE DRA.
