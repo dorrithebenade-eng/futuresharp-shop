@@ -96,7 +96,10 @@ function teks(waarde) {
              persoon wat geklik het, nie 'n direkteur nie.
 
    Gee 'n gewone HTTP-antwoord terug. */
-async function reik_faktuur_uit(store, sleutel, rekord, wie) {
+async function reik_faktuur_uit(store, sleutel, rekord, wie, opsies = {}) {
+  // stuur_epos: false (net vanaf stuur-faktuur.js) reik uit sonder die
+  // proforma-pos. Die PDF word dan self gedruk en gestuur.
+  const stuur_epos = opsies.stuur_epos !== false;
   const nou = new Date().toISOString();
   // ── Die keer, terwyl die konsep nog heel is ──────────────────────────────
 
@@ -391,7 +394,9 @@ async function reik_faktuur_uit(store, sleutel, rekord, wie) {
   //
   // DIE PDF WORD AANGEHEG. 'n Skool se finansiele afdeling laai 'n PDF in sy
   // eie stelsel; 'n skakel help hulle nie.
-  const pos = await stuur_proforma(rekord, nuwe_sleutel, gratis);
+  const pos = stuur_epos
+    ? await stuur_proforma(rekord, nuwe_sleutel, gratis)
+    : { ok: true, oorgeslaan: true };
 
   // ── die R0-tak se eposse ────────────────────────────────────────────────
   //
@@ -440,6 +445,7 @@ async function reik_faktuur_uit(store, sleutel, rekord, wie) {
       // iemand aanneem die klient het sy faktuur.
       pos_gestuur: pos.ok,
       pos_fout: pos.ok ? null : pos.fout,
+      pos_oorgeslaan: Boolean(pos.oorgeslaan),
     }),
   };
 

@@ -230,6 +230,14 @@ function fu_vra() {
           )
     }</p>
     <dl class="fu-lys">${rye.join("")}</dl>
+    ${
+      FU_IS_KW
+        ? ""
+        : `<label class="fu-stuur-epos"><input type="checkbox" id="fu-stuur-epos" checked> ${fu_t(
+            "fu_stuur_epos",
+            "Stuur die faktuur per e-pos aan die kliënt"
+          )}</label>`
+    }
     <div class="fu-knoppe">
       <button type="button" class="kaart-aksie fu-stil" id="fu-terug">${fu_t(
         "fu_terug",
@@ -398,7 +406,15 @@ async function fu_doen() {
     const resp = await fetch("/.netlify/functions/" + FU_UITREIK_EIND, {
       method: "POST",
       headers: await identiteit_kop({ "Content-Type": "application/json" }),
-      body: JSON.stringify({ sleutel: V.sleutel }),
+      // Afgemerk: die faktuur word uitgereik sonder 'n e-pos. Die PDF word dan
+      // self gedruk en gestuur, byvoorbeeld per WhatsApp.
+      body: JSON.stringify({
+        sleutel: V.sleutel,
+        stuur_epos: (() => {
+          const blok = document.getElementById("fu-stuur-epos");
+          return blok ? blok.checked : true;
+        })(),
+      }),
     });
 
     if (!resp.ok) throw new Error(await resp.text());

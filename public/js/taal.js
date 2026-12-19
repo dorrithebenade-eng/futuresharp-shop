@@ -2879,6 +2879,7 @@ const WOORDEBOEK = {
   fu_besig: { af: "Besig …", en: "Working …" },
   fu_aan: { af: "Gefaktureer aan", en: "Billed to" },
   fu_proforma_aan: { af: "Proforma gaan aan", en: "Proforma goes to" },
+  fu_stuur_epos: { af: "Stuur die faktuur per e-pos aan die kliënt", en: "Email the invoice to the client" },
   fu_totaal: { af: "Totaal verskuldig", en: "Total due" },
   fu_deur_paystack: { af: "Uitbetaal deur Paystack", en: "Paid out by Paystack" },
   // Die belangrikste reël op die skerm: 'n ontvanger sonder 'n subrekening

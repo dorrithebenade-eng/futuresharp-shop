@@ -70,5 +70,8 @@ exports.handler = async (event, context) => {
   // Alles hierna leef in _faktuur-uitreik.js. Die module gee 'n gewone
   // HTTP-antwoord terug en ons gee dit deur -- die foutkodes is dus dieselfde
   // ongeag watter ingang gebruik is.
-  return await reik_faktuur_uit(store, sleutel, rekord, wie);
+  // stuur_epos: false reik uit sonder om die proforma te pos. Verstek: pos.
+  return await reik_faktuur_uit(store, sleutel, rekord, wie, {
+    stuur_epos: invoer.stuur_epos !== false,
+  });
 };
