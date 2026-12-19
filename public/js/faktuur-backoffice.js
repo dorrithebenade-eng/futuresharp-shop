@@ -113,11 +113,12 @@ function bo_fs_toegeken_sent(u) {
     if (!p) return;
     (r.verdeling || []).forEach((v) => {
       if (v.ontvanger !== "Future Sharp") return;
-      const rand =
+      // In V staan 'n vaste bedrag reeds in sent; 'n persentasie loop op die
+      // reël se basis, soos in faktuur-som.js.
+      som +=
         v.tipe === "pct"
-          ? ((Number(v.waarde) || 0) / 100) * (p.basisSent / 100)
-          : Number(v.waarde) || 0;
-      som += Math.round(rand * 100);
+          ? Math.round(((Number(v.waarde) || 0) / 100) * p.basisSent)
+          : Math.round(Number(v.waarde) || 0);
     });
   });
   return som;
