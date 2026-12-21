@@ -32,6 +32,14 @@ async function soort_van(k, kas) {
   return kas.get(kode);
 }
 
+// Registrasie het soms die bynaam agter die van herhaal ("Dominic Mostert Dominic").
+// Laat die laaste woord weg as dit dieselfde is as die eerste.
+function skoon_naam(n) {
+  const w = String(n || "").trim().split(/\s+/);
+  if (w.length > 2 && w[w.length - 1].toLowerCase() === w[0].toLowerCase()) w.pop();
+  return w.join(" ");
+}
+
 exports.handler = async (event, context) => {
   if (event.httpMethod !== "GET") {
     return { statusCode: 405, body: JSON.stringify({ fout: "Metode nie toegelaat nie" }) };
@@ -53,7 +61,7 @@ exports.handler = async (event, context) => {
       const ken = k.phase === "done" ? top : Math.max(0, top - 5);
       return {
         id: k.id,
-        bynaam: k.nickname || "",
+        bynaam: skoon_naam(k.nickname),
         epos: k.email || "",
         taal: k.lang || "af",
         verslag: k.report || "",

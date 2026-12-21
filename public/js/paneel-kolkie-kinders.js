@@ -48,6 +48,7 @@
       .pkk-blok b{display:block;font-size:26px;line-height:1.2}
       .pkk-pad{background:#FFF8EC;border:1px solid #eee;border-radius:16px;overflow-x:auto;margin:0 0 16px}
       .pkk-pad svg{display:block}
+      .pkk-oorsig{display:block;width:100%;height:620px;border:0;background:#FFF8EC}
       .pkk-pad [data-kind]{cursor:pointer}
       .pkk-tabel tr.pkk-stil td{background:#FFF1EC}
       .pkk-tabel tr.pkk-gekies td{background:#E3F5F2}
@@ -95,7 +96,7 @@
     styl();
     afd.innerHTML = `
       <h2 class="paneel-afdeling-titel">KolKie: Kinders</h2>
-      <p class="pk-hulp">Waar elke kind op die pad is. Rol die pad sywaarts tot by 100. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
+      <p class="pk-hulp">Waar elke kind op die padkaart is. Rol in die kaart af tot by 100; klik op 'n naam om die kind se ry oop te vou. Kinders wat langer as ${STIL_DAE} dae nie gespeel het nie, kry 'n ligpienk ry.</p>
       <p class="pkk-vars"><span id="pkk-tyd"></span> <button type="button" class="pk-klein-knop" id="pkk-herlaai">Herlaai</button>
 </p>
       <div class="pkk-filter" id="pkk-filter" role="tablist"></div>
@@ -231,44 +232,24 @@
       blok(week, "het hierdie week gespeel") + blok(by20, "by 20 of verder") + blok(stil, `${STIL_DAE} dae of langer stil`);
   }
 
+  // Oorsigkaart: die app se eie padkaart (kaart.js oorsig-modus) met elke kind
+  // se koppie en naam by sy plek. Die raam laai net weer as die stel kinders
+  // verander, sodat die outomatiese herlaai elke 30 sekondes nie flikker nie.
+  let OORSIG_SLEUTEL = "";
   function teken_pad(L) {
-    const X = (t) => 70 + (t / 5) * 96;
-    const W = X(100) + 90;
-    const groepe = {};
-    L.forEach((k) => { const t = Math.min(100, Math.max(0, Math.floor(k.ken / 5) * 5)); (groepe[t] = groepe[t] || []).push(k); });
-    const mx = Math.max(1, ...Object.values(groepe).map((g) => g.length));
-    const TOP = 24 + mx * 26, RY = TOP + 80, H = RY + 80;
-    const s = [`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="inherit"><path d="M${X(0)} ${RY} L${X(100)} ${RY}" stroke="#E8DFD0" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 14" fill="none"/>`];
-    for (let t = 0; t <= 100; t += 5) {
-      const x = X(t), lab = t === 0 ? "Begin" : String(t);
-      s.push(`<circle cx="${x}" cy="${RY}" r="21" fill="#fff" stroke="#E8DFD0" stroke-width="4"/><text x="${x}" y="${RY + 6}" text-anchor="middle" font-size="${t === 0 ? 12 : 17}" font-weight="700" fill="#8a8f9c">${lab}</text>`);
-      if (TROLLE.includes(t)) s.push(`<image href="${APP}/${t === 20 ? "trol.png" : `trol-${t}.png`}" x="${x + 22}" y="${RY + 14}" width="40" height="44"/>`);
-      if (MYLPALE.includes(t)) s.push(`<path transform="translate(${x + 18} ${RY - 20}) scale(.9)" d="${STER}" fill="#FFC23D" stroke="#e0a21a" stroke-width="1.6"/>`);
-    }
-    Object.entries(groepe).forEach(([t, ks]) => {
-      const x = X(Number(t));
-      s.push(`<image href="${APP}/kop.png" x="${x - 17}" y="${RY - 62}" width="34" height="38"/>`);
-      ks.forEach((k, j) => {
-        const nm = String(k.bynaam).split(/\s+/)[0];
-        const y = RY - 70 - j * 26, w = Math.max(56, nm.length * 7.4 + 20);
-        const kl = is_stil(k) ? "#E9A08C" : "#00A291";
-        s.push(`<g data-kind="${e(k.id)}"><rect x="${x - w / 2}" y="${y - 20}" width="${w}" height="22" rx="11" fill="${kl}"/><text x="${x}" y="${y - 4.5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff">${e(nm)}</text><title>${e(k.bynaam)}</title></g>`);
-      });
-    });
-    s.push("</svg>");
-    $("#pkk-pad").innerHTML = s.join("");
+    const toks = L.filter((k) => k.verslag).map((k) => k.verslag);
+    const sleutel = toks.join(",");
+    const houer = $("#pkk-pad");
+    if (!toks.length) { houer.innerHTML = '<p class="pk-hulp" style="padding:16px">Geen kinders om te wys nie.</p>'; OORSIG_SLEUTEL = ""; return; }
+    if (sleutel === OORSIG_SLEUTEL && houer.querySelector("iframe")) return;
+    OORSIG_SLEUTEL = sleutel;
+    houer.innerHTML = `<iframe class="pkk-oorsig" title="Oorsigkaart" src="${APP}/index.html?oorsig=1#${toks.map(encodeURIComponent).join(",")}"></iframe>`;
   }
-
-  // Profiel: wat die ouer nog moet aanvul (van, seun of dogter, geboortedatum).
-  function profiel(k) {
-    const kort = [];
-    if (!k.het_van) kort.push("van");
-    if (!k.geslag) kort.push("seun of dogter");
-    if (!k.geboorte) kort.push("geboortedatum");
-    const epos = k.aanvul_epos ? `<div class="pkk-klein">Aanvul-e-pos ${e(skuins(k.aanvul_epos))}</div>` : "";
-    if (!kort.length) return `<span class="pkk-st b">Volledig</span>${epos}`;
-    return `<span class="pkk-st g">Kort: ${e(kort.join(", "))}</span>${epos}`;
-  }
+  window.addEventListener("message", (g) => {
+    if (g.origin !== APP || !g.data || !g.data.kolkie_kind || !LYS) return;
+    const k = LYS.find((x) => x.verslag === g.data.kolkie_kind);
+    if (k) merk(k.id);
+  });
 
   // Tabel met invou: die ry wys net die kern (naam, ken tot, laas gespeel,
   // stand); 'n klik op die ry vou die res onder die naam oop. Oop rye bly oop
