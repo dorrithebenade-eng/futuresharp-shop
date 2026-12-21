@@ -251,6 +251,17 @@
     if (k) merk(k.id);
   });
 
+  // Profiel: wat die ouer nog moet aanvul (van, seun of dogter, geboortedatum).
+  function profiel(k) {
+    const kort = [];
+    if (!k.het_van) kort.push("van");
+    if (!k.geslag) kort.push("seun of dogter");
+    if (!k.geboorte) kort.push("geboortedatum");
+    const epos = k.aanvul_epos ? `<div class="pkk-klein">Aanvul-e-pos ${e(skuins(k.aanvul_epos))}</div>` : "";
+    if (!kort.length) return `<span class="pkk-st b">Volledig</span>${epos}`;
+    return `<span class="pkk-st g">Kort: ${e(kort.join(", "))}</span>${epos}`;
+  }
+
   // Tabel met invou: die ry wys net die kern (naam, ken tot, laas gespeel,
   // stand); 'n klik op die ry vou die res onder die naam oop. Oop rye bly oop
   // wanneer die lys vanself herlaai.
