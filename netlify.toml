@@ -194,3 +194,9 @@
   to = "/.netlify/functions/dokumente-bladsy?beeld=1&kode=:splat"
   status = 200
   force = true
+
+# stuur-geskeduleerde-geskenke (24 Des 2026): elke kwartier. Stuur die
+# geskenk-e-pos vir geskenke uit 'n faktuur wat op 'n bepaalde tyd moet
+# uitgaan (geskeduleer.stuur_op). Sien maak-faktuur-geskenk.js.
+[functions."stuur-geskeduleerde-geskenke"]
+  schedule = "*/15 * * * *"

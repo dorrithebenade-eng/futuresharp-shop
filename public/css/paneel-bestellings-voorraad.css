@@ -1,0 +1,18 @@
+/* paneel-bestellings-voorraad.css — voorraadstatus op die bestelkaarte. */
+.bv-etiket { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bv-etiket.bv-gereed { background: #E0F2EE; color: #2A7F72; }
+.bv-etiket.bv-wag { background: #FBEFCF; color: #8A6510; }
+.bv-etiket.bv-nie { background: #FDE3DC; color: #C23B1A; }
+.bv-voorraad { border-top: 1px solid #EDEBE6; margin-top: 10px; padding-top: 8px; }
+.bv-titel { margin: 0 0 4px; font-size: 13.5px; font-weight: 600; }
+.bv-lys { list-style: none; padding: 0; margin: 0; }
+.bv-lys li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid #F3F1EC; font-size: 13px; }
+.bv-lys li:first-child { border-top: 0; }
+.bv-status { text-align: right; }
+.bv-status .bv-gereed { color: #2A7F72; }
+.bv-status .bv-wag { color: #8A6510; }
+.bv-status .bv-nie { color: #C23B1A; font-weight: 600; }
+@media (max-width: 640px) {
+  .bv-lys li { flex-direction: column; gap: 2px; }
+  .bv-status { text-align: left; }
+}
