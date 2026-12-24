@@ -11,6 +11,7 @@
 // POST { faktuur_nommer, produk_slugs: [slug], aan?, van?, boodskap?,
 //        ontvanger_epos, stuur_op?, boeke_teks? }
 //   boeke_teks: kort beskrywing wat die lys titels in die e-pos vervang.
+//   onderwerp: eie onderwerpreël vir die e-pos aan die ontvanger.
 //   meervoud: true as die geskenk vir meer as een persoon is ("julle").
 //   stuur_op: ISO-tyd. Sonder dit gaan die e-pos dadelik aan die ontvanger.
 //             Met dit stuur stuur-geskeduleerde-geskenke.js die e-pos op of
@@ -95,6 +96,7 @@ exports.handler = async (event, context) => {
     items,
     boeke_teks: String(invoer.boeke_teks || "").trim().slice(0, 120),
     meervoud: invoer.meervoud === true,
+    onderwerp: String(invoer.onderwerp || "").trim().slice(0, 120),
     ontvang: null,
     uit_faktuur: { op: nou, deur },
     geskeduleer: { epos: ontvanger, stuur_op: stuur_op || nou, gestuur_op: null },

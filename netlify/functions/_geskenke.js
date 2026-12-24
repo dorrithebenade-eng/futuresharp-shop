@@ -152,7 +152,11 @@ async function stuur_aan_ontvanger(rekord, aan, boeke, opsies) {
   );
   const uitslag = await stuur_epos({
     aan,
-    onderwerp: van ? `'n Geskenk vir ${j} van ${rekord.van}` : "'n Geskenk vir jou by Future Shop".replace("jou", j),
+    // `onderwerp` (opsioneel, net vir geskenke uit 'n faktuur) vervang die
+    // verstek-onderwerp.
+    onderwerp: rekord.onderwerp
+      ? rekord.onderwerp
+      : van ? `'n Geskenk vir ${j} van ${rekord.van}` : "'n Geskenk vir jou by Future Shop".replace("jou", j),
     opskrif: rekord.meervoud ? "Julle het 'n geskenk ontvang" : "Jy het 'n geskenk ontvang",
     reels,
     knoppie: { teks: `Ontvang ${j} geskenk`, url: geskenk_url(rekord.kode) },
