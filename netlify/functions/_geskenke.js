@@ -97,7 +97,12 @@ async function stuur_geskenkbewys(rekord, aan_epos, opsies = {}) {
   const aan = String(aan_epos || (rekord.koper && rekord.koper.epos) || "").trim();
   if (!aan) return { ok: false, fout: "Geen e-pos" };
 
-  const boeke = (rekord.items || []).map((i) => `&bull; ${ontsnap(i.titel || i.produk_slug)}`).join("<br>");
+  // `boeke_teks` (opsioneel, net vir geskenke uit 'n faktuur) vervang die lys
+  // titels in die e-pos, bv. "Die hele Speel-Slim-reeks". Die items self, en
+  // dus wat by die inlos oorgedra word, bly die volle lys.
+  const boeke = rekord.boeke_teks
+    ? `&bull; ${ontsnap(rekord.boeke_teks)}`
+    : (rekord.items || []).map((i) => `&bull; ${ontsnap(i.titel || i.produk_slug)}`).join("<br>");
   if (opsies.ontvanger) return stuur_aan_ontvanger(rekord, aan, boeke, opsies);
   const reels = [
     rekord.aan
