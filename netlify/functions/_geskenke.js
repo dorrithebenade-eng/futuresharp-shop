@@ -131,27 +131,31 @@ async function stuur_geskenkbewys(rekord, aan_epos, opsies = {}) {
 // Die ontvanger se weergawe van die geskenkbewys.
 async function stuur_aan_ontvanger(rekord, aan, boeke, opsies) {
   const van = rekord.van ? ontsnap(rekord.van) : "";
+  // `meervoud` (opsioneel): die geskenk is vir meer as een persoon, bv. 'n
+  // egpaar. Die e-pos sê dan "julle" in plaas van "jou".
+  const j = rekord.meervoud ? "julle" : "jou";
+  const J = rekord.meervoud ? "Julle" : "Jou";
   const reels = [];
-  if (opsies.vervang) reels.push("Hierdie e-pos vervang die vorige een oor jou geskenk. Die kode is dieselfde.");
+  if (opsies.vervang) reels.push(`Hierdie e-pos vervang die vorige een oor ${j} geskenk. Die kode is dieselfde.`);
   reels.push(
     van
-      ? `${van} het vir jou die volgende e-boeke by Future Shop gekoop en as geskenk gegee:`
-      : "Iemand het vir jou die volgende e-boeke by Future Shop gekoop en as geskenk gegee:",
+      ? `${van} het vir ${j} die volgende e-boeke by Future Shop gekoop en as geskenk gegee:`
+      : `Iemand het vir ${j} die volgende e-boeke by Future Shop gekoop en as geskenk gegee:`,
     boeke
   );
   if (rekord.boodskap) reels.push(`${van || "Die gewer"} se boodskap: <i>&ldquo;${ontsnap(rekord.boodskap)}&rdquo;</i>`);
   reels.push(
-    `Jou geskenkkode: <b style="font-size:20px;letter-spacing:2px">${ontsnap(rekord.kode)}</b>`,
+    `${J} geskenkkode: <b style="font-size:20px;letter-spacing:2px">${ontsnap(rekord.kode)}</b>`,
     "Klik op die knoppie hieronder, of gaan na futureshop.futuresharp.co.za/geskenk.html en tik die kode in. " +
-      "Meld aan, of skep 'n profiel met jou e-posadres. Die boeke gaan dan in jou eie leeskamer.",
+      `Meld aan, of skep 'n profiel met ${j} e-posadres. Die boeke gaan dan in ${j} eie leeskamer.`,
     "Die kode werk net een keer en verval nie."
   );
   const uitslag = await stuur_epos({
     aan,
-    onderwerp: van ? `'n Geskenk vir jou van ${rekord.van}` : "'n Geskenk vir jou by Future Shop",
-    opskrif: "Jy het 'n geskenk ontvang",
+    onderwerp: van ? `'n Geskenk vir ${j} van ${rekord.van}` : "'n Geskenk vir jou by Future Shop".replace("jou", j),
+    opskrif: rekord.meervoud ? "Julle het 'n geskenk ontvang" : "Jy het 'n geskenk ontvang",
     reels,
-    knoppie: { teks: "Ontvang jou geskenk", url: geskenk_url(rekord.kode) },
+    knoppie: { teks: `Ontvang ${j} geskenk`, url: geskenk_url(rekord.kode) },
   });
   if (!uitslag.ok) console.error(`Geskenk ${rekord.kode} kon nie aan die ontvanger gestuur word nie:`, uitslag.fout);
   return uitslag;
