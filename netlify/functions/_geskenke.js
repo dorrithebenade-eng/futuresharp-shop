@@ -160,6 +160,9 @@ async function stuur_aan_ontvanger(rekord, aan, boeke, opsies) {
     opskrif: rekord.meervoud ? "Julle het 'n geskenk ontvang" : "Jy het 'n geskenk ontvang",
     reels,
     knoppie: { teks: `Ontvang ${j} geskenk`, url: geskenk_url(rekord.kode) },
+    // `bcc` (opsioneel, net vir geskenke uit 'n faktuur): die gewer kry 'n
+    // blinde afskrif.
+    ...(rekord.bcc ? { bcc: rekord.bcc } : {}),
   });
   if (!uitslag.ok) console.error(`Geskenk ${rekord.kode} kon nie aan die ontvanger gestuur word nie:`, uitslag.fout);
   return uitslag;

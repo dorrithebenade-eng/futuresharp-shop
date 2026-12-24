@@ -11,6 +11,7 @@
 // POST { faktuur_nommer, produk_slugs: [slug], aan?, van?, boodskap?,
 //        ontvanger_epos, stuur_op?, boeke_teks? }
 //   boeke_teks: kort beskrywing wat die lys titels in die e-pos vervang.
+//   bcc_epos: 'n blinde afskrif van die e-pos aan die ontvanger (bv. die gewer).
 //   onderwerp: eie onderwerpreël vir die e-pos aan die ontvanger.
 //   meervoud: true as die geskenk vir meer as een persoon is ("julle").
 //   stuur_op: ISO-tyd. Sonder dit gaan die e-pos dadelik aan die ontvanger.
@@ -63,6 +64,9 @@ exports.handler = async (event, context) => {
   const ontvanger = String(invoer.ontvanger_epos || "").trim().toLowerCase();
   if (!EPOS.test(ontvanger)) return antwoord(400, "Ongeldige e-posadres vir die ontvanger");
 
+  const bcc = String(invoer.bcc_epos || "").trim().toLowerCase();
+  if (bcc && !EPOS.test(bcc)) return antwoord(400, "Ongeldige bcc_epos");
+
   let stuur_op = null;
   if (invoer.stuur_op) {
     const t = new Date(invoer.stuur_op);
@@ -97,6 +101,7 @@ exports.handler = async (event, context) => {
     boeke_teks: String(invoer.boeke_teks || "").trim().slice(0, 120),
     meervoud: invoer.meervoud === true,
     onderwerp: String(invoer.onderwerp || "").trim().slice(0, 120),
+    bcc,
     ontvang: null,
     uit_faktuur: { op: nou, deur },
     geskeduleer: { epos: ontvanger, stuur_op: stuur_op || nou, gestuur_op: null },

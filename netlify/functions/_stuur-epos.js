@@ -330,6 +330,7 @@ async function stuur_epos({
   antwoord_aan,
   aanhegsels,
   taal,
+  bcc,
 }) {
   if (!aan || !onderwerp) {
     return { ok: false, fout: "Ontbrekende ontvanger of onderwerp" };
@@ -384,6 +385,9 @@ async function stuur_epos({
     const uitslag = await vervoer.sendMail({
       from: `"${van_naam}" <${posbus}>`,
       to: aan,
+      // BCC (24 Des 2026): opsioneel, bv. die gewer van 'n geskenk wat wil sien
+      // dat die pos uitgegaan het.
+      ...(bcc ? { bcc } : {}),
       ...(antwoord ? { replyTo: antwoord } : {}),
       // AANHEGSELS. 'n Skool se finansiële afdeling laai 'n PDF in sy eie
       // stelsel; 'n skakel help hulle nie. nodemailer se vorm is
