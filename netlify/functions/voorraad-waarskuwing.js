@@ -50,7 +50,16 @@ function kort_bestellings(eenheid) {
   return uit;
 }
 
+// POUSE (25 Des 2026): Groep 7 is toe tot 4 Januarie 2027. Tot dan gaan geen
+// voorraadwaarskuwing uit nie; daar kan in elk geval niks bestel word nie.
+// Verwyder hierdie blok gerus ná die datum.
+const POUSE_TOT = "2027-01-04T00:00:00+02:00";
+
 exports.handler = async () => {
+  if (Date.now() < new Date(POUSE_TOT).getTime()) {
+    console.log(`voorraad-waarskuwing: gepouseer tot ${POUSE_TOT}`);
+    return { statusCode: 200, body: "gepouseer" };
+  }
   const { eenhede } = await bereken_alles();
   const [produkte, outeurs] = await Promise.all([laai_alles("katalogus"), laai_alles("outeurs")]);
   const produk_per_slug = Object.fromEntries(produkte.filter((p) => p && p.slug).map((p) => [p.slug, p]));
