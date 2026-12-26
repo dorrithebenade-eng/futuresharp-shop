@@ -238,7 +238,9 @@
   let OORSIG_SLEUTEL = "";
   function teken_pad(L) {
     const toks = L.filter((k) => k.verslag).map((k) => k.verslag);
-    const sleutel = toks.join(",");
+    // Die sleutel sluit elke kind se vordering in, sodat die kaart herlaai
+    // sodra iemand vorder (die raam se adres bly net die tokens).
+    const sleutel = L.filter((k) => k.verslag).map((k) => `${k.verslag}:${k.top}:${k.ken}:${k.bygewerk || ""}`).join(",");
     const houer = $("#pkk-pad");
     if (!toks.length) { houer.innerHTML = '<p class="pk-hulp" style="padding:16px">Geen kinders om te wys nie.</p>'; OORSIG_SLEUTEL = ""; return; }
     if (sleutel === OORSIG_SLEUTEL && houer.querySelector("iframe")) return;
